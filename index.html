@@ -11,10 +11,16 @@
   <body>
     <main class="game">
       <header class="game-header">
-        <p class="eyebrow">The fossil chamber</p>
+        <p class="eyebrow">Level 1 · First Light</p>
         <h1>Amber Cavern</h1>
-        <p class="instructions">Move with A/D or ←/→, jump with W/↑/Space, direct sunlight with mirror 1, and dodge resin as it hardens into platforms.</p>
+        <p class="instructions">Move with A/D or ←/→ and jump with W/↑/Space. Rotate mirror 1 with Q/E or the buttons below.</p>
       </header>
+
+      <section class="level-briefing" aria-label="Level 1 objective">
+        <p class="level-briefing-title">Your first light puzzle</p>
+        <p class="level-goal">Light the receiver, then collect one glowing shard.</p>
+        <p class="level-hint">Mirror 1 starts two turns from alignment. Press E or tap ↷ twice.</p>
+      </section>
 
       <section class="scoreboard" aria-label="Game stats">
         <div class="stat">
@@ -23,7 +29,7 @@
         </div>
         <div class="stat">
           <span class="stat-label">Time</span>
-          <span class="stat-value"><span id="time">30</span><span class="seconds">s</span></span>
+          <span class="stat-value"><span id="time">60</span><span class="seconds">s</span></span>
         </div>
         <div class="stat">
           <span class="stat-label">Water</span>
@@ -80,7 +86,7 @@
         <span class="collector" id="collector-one" aria-hidden="true">✦</span>
         <span class="collector" id="collector-two" aria-hidden="true">✦</span>
         <span class="collector" id="collector-three" aria-hidden="true">✦</span>
-        <p class="game-message" id="message" aria-live="polite">Align the mirrors to awaken the sun collectors.</p>
+        <p class="game-message" id="message" aria-live="polite">Start Level 1 to guide sunlight through the cavern.</p>
       </section>
 
       <div class="lower-controls" id="lower-controls">
@@ -105,7 +111,7 @@
         </div>
       </div>
 
-      <button class="start-button" id="start-button" type="button">Enter the cavern</button>
+      <button class="start-button" id="start-button" type="button">Start Level 1</button>
     </main>
   </body>
 </html>
