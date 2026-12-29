@@ -11,15 +11,15 @@
   <body>
     <main class="game">
       <header class="game-header">
-        <p class="eyebrow">Level 1 · First Light</p>
+        <p class="eyebrow" id="level-label">Level 1 · First Light</p>
         <h1>Amber Cavern</h1>
         <p class="instructions">Move with A/D or ←/→ and jump with W/↑/Space. Rotate mirror 1 with Q/E or the buttons below.</p>
       </header>
 
-      <section class="level-briefing" aria-label="Level 1 objective">
-        <p class="level-briefing-title">Your first light puzzle</p>
-        <p class="level-goal">Light the receiver, then collect one glowing shard.</p>
-        <p class="level-hint">Mirror 1 starts two turns from alignment. Press E or tap ↷ twice.</p>
+      <section class="level-briefing" aria-label="Level objective">
+        <p class="level-briefing-title" id="level-briefing-title">Your first light puzzle</p>
+        <p class="level-goal" id="level-objective">Light the receiver, then collect one glowing shard.</p>
+        <p class="level-hint" id="level-hint">Mirror 1 starts two turns from alignment. Press E or tap ↷ twice.</p>
       </section>
 
       <section class="scoreboard" aria-label="Game stats">
@@ -51,6 +51,7 @@
           <line class="beam beam-incoming" id="beam-incoming"></line>
           <line class="beam beam-reflected" id="beam-reflected"></line>
           <line class="beam beam-second-reflection" id="beam-second-reflection"></line>
+          <line class="beam beam-third-reflection" id="beam-third-reflection"></line>
         </svg>
         <div class="sun-source" id="sun-source" aria-hidden="true"><span>☀</span></div>
         <div class="receiver" id="receiver" aria-hidden="true"><span>◆</span></div>
@@ -67,6 +68,11 @@
         <div class="mirror mirror-secondary" id="mirror-secondary" aria-hidden="true">
           <span class="mirror-post"></span>
           <span class="mirror-blade" id="secondary-mirror-blade"></span>
+          <span class="mirror-pivot"></span>
+        </div>
+        <div class="mirror mirror-tertiary" id="mirror-tertiary" aria-hidden="true">
+          <span class="mirror-post"></span>
+          <span class="mirror-blade" id="tertiary-mirror-blade"></span>
           <span class="mirror-pivot"></span>
         </div>
         <div class="cave-floor" aria-hidden="true"></div>
@@ -96,6 +102,14 @@
           <button class="rotate-button" id="rotate-right" type="button" aria-label="Rotate mirror 1 clockwise" disabled>↷</button>
           <span class="mirror-controls-keys">Q / E</span>
           <span class="mirror-angle" id="mirror-angle" aria-live="polite">0°</span>
+        </div>
+
+        <div class="mirror-controls secondary-controls" aria-label="Second mirror controls">
+          <span class="mirror-controls-label">Rotate mirror 2</span>
+          <button class="rotate-button" id="secondary-rotate-left" type="button" aria-label="Rotate mirror 2 counterclockwise" disabled>↶</button>
+          <button class="rotate-button" id="secondary-rotate-right" type="button" aria-label="Rotate mirror 2 clockwise" disabled>↷</button>
+          <span class="mirror-controls-keys">J / L</span>
+          <span class="mirror-angle" id="secondary-mirror-angle" aria-live="polite">0°</span>
         </div>
 
         <div class="track-controls" aria-label="Mirror track controls">

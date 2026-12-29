@@ -1,12 +1,45 @@
-const GAME_LENGTH_SECONDS = 60;
 const FLOOR_HEIGHT = 28;
 const INITIAL_WATER_LEVEL = 2;
-const MAX_WATER_LEVEL = 96;
+const TRACK_MIN_POSITION = 0.34;
+const TRACK_MAX_POSITION = 0.60;
+const TRACK_STEP = 0.01;
+const TRACK_HOME_POSITION = 0.48;
+const LEVELS = {
+  1: {
+    name: "First Light",
+    briefing: "Your first light puzzle",
+    objective: "Light the receiver, then collect one glowing shard.",
+    hint: "Mirror 1 starts two turns from alignment. Press E or tap ↷ twice.",
+    duration: 60,
+    maxWater: 96,
+    firstResinDrop: 18,
+    resinDropInterval: 15,
+    maxResinDrops: 3,
+    targetScore: 6,
+    startPosition: TRACK_HOME_POSITION,
+    mirrorTurns: 2,
+    secondaryMirrorTurns: 0,
+    collectorSpeed: 1,
+  },
+  2: {
+    name: "The Drowned Gallery",
+    briefing: "The drowned gallery",
+    objective: "Light the receiver and catch three glowing shards before the flood peaks.",
+    hint: "Use the track and mirror 1 (Q/E), then tune mirror 2 (J/L). Guide the beam through mirror 3.",
+    duration: 45,
+    maxWater: 118,
+    firstResinDrop: 7,
+    resinDropInterval: 8,
+    maxResinDrops: 5,
+    targetScore: 8,
+    startPosition: 0.40,
+    mirrorTurns: 5,
+    secondaryMirrorTurns: 2,
+    collectorSpeed: 1.45,
+  },
+};
 const WATER_RISE_INTERVAL_SECONDS = 10;
 const WATER_RISE_DURATION_SECONDS = 0.9;
-const WATER_STAGE_COUNT = GAME_LENGTH_SECONDS / WATER_RISE_INTERVAL_SECONDS;
-const WATER_STEP_HEIGHT = (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) / WATER_STAGE_COUNT;
-const WATER_RISE_SPEED = WATER_STEP_HEIGHT / WATER_RISE_DURATION_SECONDS;
 const PLAYER_ACCELERATION = 1450;
 const PLAYER_MAX_SPEED = 240;
 const GROUND_FRICTION = 1900;
@@ -19,14 +52,15 @@ const WATER_HORIZONTAL_DRAG = 2.4;
 const WATER_VERTICAL_DRAG = 2.1;
 const SWIM_STROKE_SPEED = 270;
 const MAX_FALL_SPEED = 620;
-const RESIN_FIRST_DROP_SECONDS = 18;
-const RESIN_DROP_INTERVAL_SECONDS = 15;
-const MAX_RESIN_DROPS = 3;
 const RESIN_GRAVITY = 780;
 const RESIN_MAX_FALL_SPEED = 420;
 
 const scoreElement = document.querySelector("#score");
 const timeElement = document.querySelector("#time");
+const levelLabel = document.querySelector("#level-label");
+const levelBriefingTitle = document.querySelector("#level-briefing-title");
+const levelObjective = document.querySelector("#level-objective");
+const levelHint = document.querySelector("#level-hint");
 const playArea = document.querySelector("#play-area");
 const player = document.querySelector("#player");
 const risingWater = document.querySelector("#rising-water");
@@ -38,16 +72,21 @@ const message = document.querySelector("#message");
 const startButton = document.querySelector("#start-button");
 const mirror = document.querySelector("#mirror");
 const secondaryMirror = document.querySelector("#mirror-secondary");
+const tertiaryMirror = document.querySelector("#mirror-tertiary");
 const mirrorAngleLabel = document.querySelector("#mirror-angle");
+const secondaryMirrorAngleLabel = document.querySelector("#secondary-mirror-angle");
 const receiver = document.querySelector("#receiver");
 const incomingBeam = document.querySelector("#beam-incoming");
 const reflectedBeam = document.querySelector("#beam-reflected");
 const secondReflectionBeam = document.querySelector("#beam-second-reflection");
+const thirdReflectionBeam = document.querySelector("#beam-third-reflection");
 const rotateLeftButton = document.querySelector("#rotate-left");
 const rotateRightButton = document.querySelector("#rotate-right");
 const trackLeftButton = document.querySelector("#track-left");
 const trackRightButton = document.querySelector("#track-right");
 const mirrorPositionSlider = document.querySelector("#mirror-position");
+const secondaryRotateLeftButton = document.querySelector("#secondary-rotate-left");
+const secondaryRotateRightButton = document.querySelector("#secondary-rotate-right");
 
 const keys = new Set();
 const resinDrops = [];
@@ -59,13 +98,18 @@ const collectors = Array.from(document.querySelectorAll(".collector"), (element)
   velocityY: 0,
 }));
 const MIRROR_STEP_DEGREES = 5;
-const LEVEL_ONE_TARGET_SCORE = 6;
-const TRACK_MIN_POSITION = 0.34;
-const TRACK_MAX_POSITION = 0.60;
-const TRACK_STEP = 0.01;
-const TRACK_HOME_POSITION = 0.48;
 let score = 0;
-let timeLeft = GAME_LENGTH_SECONDS;
+let currentLevel = 1;
+let gameLengthSeconds = LEVELS[1].duration;
+let maxWaterLevel = LEVELS[1].maxWater;
+let firstResinDrop = LEVELS[1].firstResinDrop;
+let waterStepHeight = 0;
+let waterRiseSpeed = 0;
+let levelTargetScore = LEVELS[1].targetScore;
+let collectorSpeedMultiplier = LEVELS[1].collectorSpeed;
+let maxResinDrops = LEVELS[1].maxResinDrops;
+let resinDropInterval = LEVELS[1].resinDropInterval;
+let timeLeft = LEVELS[1].duration;
 let timerId = null;
 let animationFrameId = null;
 let lastFrameTime = null;
@@ -76,8 +120,9 @@ let verticalVelocity = 0;
 let isGrounded = true;
 let elapsedGameSeconds = 0;
 let waterLevel = INITIAL_WATER_LEVEL;
-let nextResinDropAt = RESIN_FIRST_DROP_SECONDS;
+let nextResinDropAt = LEVELS[1].firstResinDrop;
 let mirrorAngle = 0;
+let secondaryMirrorAngle = 0;
 let mirrorPosition = TRACK_HOME_POSITION;
 let mirrorSolved = false;
 let collectorContact = false;
@@ -95,10 +140,10 @@ function updatePlayer() {
 function renderWater() {
   risingWater.style.height = `${waterLevel}px`;
   const waterPercent = Math.round(
-    (waterLevel - INITIAL_WATER_LEVEL) / (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) * 100,
+    (waterLevel - INITIAL_WATER_LEVEL) / (maxWaterLevel - INITIAL_WATER_LEVEL) * 100,
   );
   const controlFloodHeight = (waterLevel - INITIAL_WATER_LEVEL)
-    / (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL)
+    / (maxWaterLevel - INITIAL_WATER_LEVEL)
     * lowerControls.offsetHeight;
   controlWater.style.height = `${controlFloodHeight}px`;
 
@@ -108,13 +153,13 @@ function renderWater() {
 }
 
 function updateWater(delta) {
-  elapsedGameSeconds = Math.min(GAME_LENGTH_SECONDS, elapsedGameSeconds + delta);
+  elapsedGameSeconds = Math.min(gameLengthSeconds, elapsedGameSeconds + delta);
   const completedStages = Math.min(
-    WATER_STAGE_COUNT,
+    Math.floor(gameLengthSeconds / WATER_RISE_INTERVAL_SECONDS),
     Math.floor(elapsedGameSeconds / WATER_RISE_INTERVAL_SECONDS),
   );
-  const targetLevel = INITIAL_WATER_LEVEL + completedStages * WATER_STEP_HEIGHT;
-  waterLevel = Math.min(targetLevel, waterLevel + WATER_RISE_SPEED * delta);
+  const targetLevel = INITIAL_WATER_LEVEL + completedStages * waterStepHeight;
+  waterLevel = Math.min(targetLevel, waterLevel + waterRiseSpeed * delta);
   renderWater();
 }
 
@@ -134,7 +179,7 @@ function getResinSurfaceY() {
 function resetResin() {
   resinField.textContent = "";
   resinDrops.length = 0;
-  nextResinDropAt = RESIN_FIRST_DROP_SECONDS;
+  nextResinDropAt = firstResinDrop;
   supportingResinDrop = null;
 }
 
@@ -193,9 +238,9 @@ function playerSweptIntoResin(previousPlayerX, previousPlayerY, previousDropY, d
 }
 
 function updateResin(delta, previousPlayerX, previousPlayerY) {
-  while (elapsedGameSeconds >= nextResinDropAt && resinDrops.length < MAX_RESIN_DROPS) {
+  while (elapsedGameSeconds >= nextResinDropAt && resinDrops.length < maxResinDrops) {
     spawnResinDrop();
-    nextResinDropAt += RESIN_DROP_INTERVAL_SECONDS;
+    nextResinDropAt += resinDropInterval;
   }
 
   const surfaceY = getResinSurfaceY();
@@ -262,8 +307,9 @@ function resetCollectors() {
   collectors.forEach((collector, index) => {
     collector.x = maxX * (index + 1) / (collectors.length + 1);
     collector.y = Math.min(maxY, 18 + index * 30);
-    collector.velocityX = index % 2 === 0 ? 48 + index * 8 : -52 - index * 8;
-    collector.velocityY = index % 2 === 0 ? 17 : -19;
+    collector.velocityX = (index % 2 === 0 ? 48 + index * 8 : -52 - index * 8)
+      * collectorSpeedMultiplier;
+    collector.velocityY = (index % 2 === 0 ? 17 : -19) * collectorSpeedMultiplier;
     collector.element.classList.remove("is-sunlit");
     updateCollectorPosition(collector);
   });
@@ -362,42 +408,49 @@ function updateCollectors(delta, previousPlayerX, previousPlayerY) {
 
     score += 1;
     scoreElement.textContent = score;
-    message.textContent = `Sunlit collector caught! Score: ${score}.`;
+    const shardsCollected = score - 5;
+    message.textContent = currentLevel === 1
+      ? "First shard collected! Level 1 complete."
+      : `Shard ${shardsCollected} of 3 collected. Keep moving!`;
     collector.x = playerX < playArea.clientWidth / 2 ? maxX : 0;
     collector.y = Math.random() * maxY;
     updateCollectorPosition(collector);
   });
 
   if (touchingWithoutSunlight && !collectorContact) {
-    message.textContent = "The collectors are dormant. Align both mirrors to bathe them in sunlight.";
+    message.textContent = "The shards are dormant. Align both mirrors to bathe them in sunlight.";
   }
 
   collectorContact = touchingWithoutSunlight;
-  return score >= LEVEL_ONE_TARGET_SCORE;
+  return score >= levelTargetScore;
 }
 
 function getIdealMirrorAngles() {
   const width = playArea.clientWidth;
   const height = playArea.clientHeight;
-  const sourceX = width * 0.12;
-  const sourceY = height * 0.18;
-  const firstMirrorX = width * mirrorPosition;
-  const firstMirrorY = height * 0.52;
-  const secondMirrorX = width * 0.68;
-  const secondMirrorY = height * 0.30;
-  const receiverX = width * 0.84;
-  const receiverY = height * 0.58;
-  const incomingAngle = Math.atan2(firstMirrorY - sourceY, firstMirrorX - sourceX);
-  const firstReflectionAngle = Math.atan2(secondMirrorY - firstMirrorY, secondMirrorX - firstMirrorX);
-  const homeReflectionAngle = Math.atan2(
-    secondMirrorY - firstMirrorY,
-    secondMirrorX - width * TRACK_HOME_POSITION,
+  const source = { x: width * 0.12, y: height * 0.18 };
+  const firstMirror = { x: width * mirrorPosition, y: height * 0.52 };
+  const secondMirror = { x: width * 0.68, y: height * 0.30 };
+  const thirdMirror = { x: width * 0.78, y: height * 0.40 };
+  const receiver = { x: width * 0.84, y: height * 0.58 };
+  const incomingAngle = Math.atan2(firstMirror.y - source.y, firstMirror.x - source.x);
+  const firstReflectionAngle = Math.atan2(
+    secondMirror.y - firstMirror.y,
+    secondMirror.x - firstMirror.x,
   );
-  const secondReflectionAngle = Math.atan2(receiverY - secondMirrorY, receiverX - secondMirrorX);
+  const secondReflectionAngle = Math.atan2(
+    (currentLevel === 2 ? thirdMirror.y : receiver.y) - secondMirror.y,
+    (currentLevel === 2 ? thirdMirror.x : receiver.x) - secondMirror.x,
+  );
+  const thirdReflectionAngle = Math.atan2(
+    receiver.y - thirdMirror.y,
+    receiver.x - thirdMirror.x,
+  );
 
   return {
     primary: (incomingAngle + firstReflectionAngle) * 90 / Math.PI,
-    secondary: (homeReflectionAngle + secondReflectionAngle) * 90 / Math.PI,
+    secondary: (firstReflectionAngle + secondReflectionAngle) * 90 / Math.PI,
+    tertiary: (secondReflectionAngle + thirdReflectionAngle) * 90 / Math.PI,
   };
 }
 
@@ -464,23 +517,25 @@ function updateLightPuzzle() {
   const source = { x: width * 0.12, y: height * 0.18 };
   const firstMirror = { x: width * mirrorPosition, y: height * 0.52 };
   const secondMirror = { x: width * 0.68, y: height * 0.30 };
+  const thirdMirror = { x: width * 0.78, y: height * 0.40 };
   const receiverCenter = { x: width * 0.84, y: height * 0.58 };
   const angles = getIdealMirrorAngles();
+  const thirdMirrorIsActive = currentLevel === 2;
   const incomingAngle = Math.atan2(firstMirror.y - source.y, firstMirror.x - source.x);
   const firstReflectedAngle = 2 * mirrorAngle * Math.PI / 180 - incomingAngle;
   const firstDirection = {
     x: Math.cos(firstReflectedAngle),
     y: Math.sin(firstReflectedAngle),
   };
-  const secondaryMirrorAngle = angles.secondary * Math.PI / 180;
+  const secondaryMirrorAngleRadians = secondaryMirrorAngle * Math.PI / 180;
   const secondaryHalfLength = 39;
   const secondaryMirrorStart = {
-    x: secondMirror.x - Math.cos(secondaryMirrorAngle) * secondaryHalfLength,
-    y: secondMirror.y - Math.sin(secondaryMirrorAngle) * secondaryHalfLength,
+    x: secondMirror.x - Math.cos(secondaryMirrorAngleRadians) * secondaryHalfLength,
+    y: secondMirror.y - Math.sin(secondaryMirrorAngleRadians) * secondaryHalfLength,
   };
   const secondaryMirrorEnd = {
-    x: secondMirror.x + Math.cos(secondaryMirrorAngle) * secondaryHalfLength,
-    y: secondMirror.y + Math.sin(secondaryMirrorAngle) * secondaryHalfLength,
+    x: secondMirror.x + Math.cos(secondaryMirrorAngleRadians) * secondaryHalfLength,
+    y: secondMirror.y + Math.sin(secondaryMirrorAngleRadians) * secondaryHalfLength,
   };
   const secondMirrorHit = getRaySegmentIntersection(
     firstMirror,
@@ -498,51 +553,116 @@ function updateLightPuzzle() {
   document.querySelector("#sun-beams").setAttribute("viewBox", `0 0 ${width} ${height}`);
   mirror.style.setProperty("--mirror-angle", `${mirrorAngle}deg`);
   mirror.style.left = `${mirrorPosition * 100}%`;
-  secondaryMirror.style.setProperty("--mirror-angle", `${angles.secondary}deg`);
+  secondaryMirror.style.setProperty("--mirror-angle", `${secondaryMirrorAngle}deg`);
+  tertiaryMirror.style.setProperty("--mirror-angle", `${angles.tertiary}deg`);
   mirrorAngleLabel.textContent = `${Math.round(mirrorAngle)}°`;
+  secondaryMirrorAngleLabel.textContent = `${Math.round(secondaryMirrorAngle)}°`;
+  tertiaryMirror.classList.toggle("is-visible", thirdMirrorIsActive);
   secondaryMirror.classList.toggle("is-active", isGameRunning() && secondMirrorHit !== null);
 
   let receiverIsHit = false;
+  let thirdMirrorHit = null;
 
   if (secondMirrorHit) {
     const secondIncomingAngle = Math.atan2(
       firstDirection.y,
       firstDirection.x,
     );
-    const secondReflectedAngle = 2 * secondaryMirrorAngle - secondIncomingAngle;
+    const secondReflectedAngle = 2 * secondaryMirrorAngleRadians - secondIncomingAngle;
     const secondDirection = {
       x: Math.cos(secondReflectedAngle),
       y: Math.sin(secondReflectedAngle),
     };
-    const receiverOffset = {
-      x: receiverCenter.x - secondMirrorHit.x,
-      y: receiverCenter.y - secondMirrorHit.y,
-    };
-    const distanceToReceiver = receiverOffset.x * secondDirection.x
-      + receiverOffset.y * secondDirection.y;
-    const distanceFromRay = Math.abs(
-      receiverOffset.x * secondDirection.y - receiverOffset.y * secondDirection.x,
-    );
+    let secondBeamEnd;
 
-    receiverIsHit = isGameRunning()
-      && distanceToReceiver > 0
-      && distanceFromRay <= 24;
-    const secondBeamEnd = receiverIsHit
-      ? receiverCenter
-      : getRayBoundaryPoint(secondMirrorHit, secondDirection, width, height);
+    if (thirdMirrorIsActive) {
+      const tertiaryAngle = angles.tertiary * Math.PI / 180;
+      const tertiaryHalfLength = 39;
+      const tertiaryMirrorStart = {
+        x: thirdMirror.x - Math.cos(tertiaryAngle) * tertiaryHalfLength,
+        y: thirdMirror.y - Math.sin(tertiaryAngle) * tertiaryHalfLength,
+      };
+      const tertiaryMirrorEnd = {
+        x: thirdMirror.x + Math.cos(tertiaryAngle) * tertiaryHalfLength,
+        y: thirdMirror.y + Math.sin(tertiaryAngle) * tertiaryHalfLength,
+      };
+
+      thirdMirrorHit = getRaySegmentIntersection(
+        secondMirrorHit,
+        secondDirection,
+        tertiaryMirrorStart,
+        tertiaryMirrorEnd,
+      );
+      secondBeamEnd = thirdMirrorHit
+        || getRayBoundaryPoint(secondMirrorHit, secondDirection, width, height);
+
+      if (thirdMirrorHit) {
+        const thirdIncomingAngle = Math.atan2(secondDirection.y, secondDirection.x);
+        const thirdReflectedAngle = 2 * tertiaryAngle - thirdIncomingAngle;
+        const thirdDirection = {
+          x: Math.cos(thirdReflectedAngle),
+          y: Math.sin(thirdReflectedAngle),
+        };
+        const receiverOffset = {
+          x: receiverCenter.x - thirdMirrorHit.x,
+          y: receiverCenter.y - thirdMirrorHit.y,
+        };
+        const distanceToReceiver = receiverOffset.x * thirdDirection.x
+          + receiverOffset.y * thirdDirection.y;
+        const distanceFromRay = Math.abs(
+          receiverOffset.x * thirdDirection.y - receiverOffset.y * thirdDirection.x,
+        );
+
+        receiverIsHit = isGameRunning()
+          && distanceToReceiver > 0
+          && distanceFromRay <= 24;
+        const thirdBeamEnd = receiverIsHit
+          ? receiverCenter
+          : getRayBoundaryPoint(thirdMirrorHit, thirdDirection, width, height);
+
+        setBeam(thirdReflectionBeam, thirdMirrorHit, thirdBeamEnd);
+      }
+
+      secondReflectionBeam.style.opacity = thirdMirrorHit ? "1" : "0.68";
+      thirdReflectionBeam.style.opacity = thirdMirrorHit ? "1" : "0";
+    } else {
+      const receiverOffset = {
+        x: receiverCenter.x - secondMirrorHit.x,
+        y: receiverCenter.y - secondMirrorHit.y,
+      };
+      const distanceToReceiver = receiverOffset.x * secondDirection.x
+        + receiverOffset.y * secondDirection.y;
+      const distanceFromRay = Math.abs(
+        receiverOffset.x * secondDirection.y - receiverOffset.y * secondDirection.x,
+      );
+
+      receiverIsHit = isGameRunning()
+        && distanceToReceiver > 0
+        && distanceFromRay <= 24;
+      secondBeamEnd = receiverIsHit
+        ? receiverCenter
+        : getRayBoundaryPoint(secondMirrorHit, secondDirection, width, height);
+      secondReflectionBeam.style.opacity = "1";
+      thirdReflectionBeam.style.opacity = "0";
+    }
 
     setBeam(secondReflectionBeam, secondMirrorHit, secondBeamEnd);
   } else {
     setBeam(secondReflectionBeam, secondMirror, secondMirror);
+    setBeam(thirdReflectionBeam, thirdMirror, thirdMirror);
+    thirdReflectionBeam.style.opacity = "0";
   }
 
+  tertiaryMirror.classList.toggle("is-active", isGameRunning() && thirdMirrorHit !== null);
   receiver.classList.toggle("is-lit", receiverIsHit);
 
   if (receiverIsHit && !mirrorSolved) {
     mirrorSolved = true;
     score += 5;
     scoreElement.textContent = score;
-    message.textContent = "Step 1 complete! Touch one glowing collector to finish Level 1.";
+    message.textContent = currentLevel === 1
+      ? "Receiver lit! Catch one glowing shard."
+      : "The three-mirror beam is aligned! Catch three glowing shards before the flood peaks.";
   }
 }
 
@@ -552,6 +672,15 @@ function rotateMirror(direction) {
   }
 
   mirrorAngle += direction * MIRROR_STEP_DEGREES;
+  updateLightPuzzle();
+}
+
+function rotateSecondaryMirror(direction) {
+  if (!isGameRunning() || currentLevel !== 2) {
+    return;
+  }
+
+  secondaryMirrorAngle += direction * MIRROR_STEP_DEGREES;
   updateLightPuzzle();
 }
 
@@ -569,13 +698,14 @@ function moveMirrorAlongTrack(direction) {
 }
 
 function endGame(levelCompleted = false) {
+  const finishedLevel = currentLevel;
   window.clearInterval(timerId);
   timerId = null;
   window.cancelAnimationFrame(animationFrameId);
   animationFrameId = null;
   if (!levelCompleted) {
-    elapsedGameSeconds = GAME_LENGTH_SECONDS;
-    waterLevel = MAX_WATER_LEVEL;
+    elapsedGameSeconds = gameLengthSeconds;
+    waterLevel = maxWaterLevel;
     renderWater();
   }
   resinDrops.forEach((drop) => hardenResinDrop(drop));
@@ -585,15 +715,22 @@ function endGame(levelCompleted = false) {
   keys.clear();
   player.classList.remove("is-moving");
   startButton.disabled = false;
-  startButton.textContent = "Replay Level 1";
+  if (levelCompleted && finishedLevel === 1) {
+    currentLevel = 2;
+    startButton.textContent = "Enter Level 2";
+  } else {
+    startButton.textContent = `Replay Level ${finishedLevel}`;
+  }
   rotateLeftButton.disabled = true;
   rotateRightButton.disabled = true;
   trackLeftButton.disabled = true;
   trackRightButton.disabled = true;
   mirrorPositionSlider.disabled = true;
+  secondaryRotateLeftButton.disabled = true;
+  secondaryRotateRightButton.disabled = true;
   message.textContent = levelCompleted
-    ? `Level 1 complete! You collected a sunlit shard. Score: ${score}.`
-    : `Time's up. Final score: ${score}. Replay Level 1 to try again.`;
+    ? `Level ${finishedLevel} complete! ${finishedLevel === 1 ? "The Drowned Gallery awaits." : "You mastered the Drowned Gallery."} Score: ${score}.`
+    : `Time's up. Final score: ${score}. Replay Level ${finishedLevel} to try again.`;
 }
 
 function updateGame(timestamp) {
@@ -699,10 +836,27 @@ function updateGame(timestamp) {
 }
 
 function startGame() {
+  const level = LEVELS[currentLevel];
   window.clearInterval(timerId);
   window.cancelAnimationFrame(animationFrameId);
+  gameLengthSeconds = level.duration;
+  maxWaterLevel = level.maxWater;
+  firstResinDrop = level.firstResinDrop;
+  resinDropInterval = level.resinDropInterval;
+  maxResinDrops = level.maxResinDrops;
+  levelTargetScore = level.targetScore;
+  collectorSpeedMultiplier = level.collectorSpeed;
+  waterStepHeight = (maxWaterLevel - INITIAL_WATER_LEVEL)
+    / Math.floor(gameLengthSeconds / WATER_RISE_INTERVAL_SECONDS);
+  waterRiseSpeed = waterStepHeight / WATER_RISE_DURATION_SECONDS;
+  levelLabel.textContent = `Level ${currentLevel} · ${level.name}`;
+  levelBriefingTitle.textContent = level.briefing;
+  levelObjective.textContent = level.objective;
+  levelHint.textContent = level.hint;
+  playArea.classList.toggle("level-two", currentLevel === 2);
+  lowerControls.classList.toggle("level-two", currentLevel === 2);
   score = 0;
-  timeLeft = GAME_LENGTH_SECONDS;
+  timeLeft = gameLengthSeconds;
   playerX = 28;
   playerY = 0;
   horizontalVelocity = 0;
@@ -714,7 +868,9 @@ function startGame() {
   scoreElement.textContent = score;
   timeElement.textContent = timeLeft;
   updateWater(0);
-  message.textContent = "Step 1 of 2: press E or tap ↷ twice to light the receiver.";
+  message.textContent = currentLevel === 1
+    ? "Step 1 of 2: press E or tap ↷ twice to light the receiver."
+    : "The water is rising. Shift mirror 1 along its track, then rotate it to catch the second mirror.";
   startButton.disabled = true;
   startButton.textContent = "Exploring...";
   rotateLeftButton.disabled = false;
@@ -722,6 +878,8 @@ function startGame() {
   trackLeftButton.disabled = false;
   trackRightButton.disabled = false;
   mirrorPositionSlider.disabled = false;
+  secondaryRotateLeftButton.disabled = currentLevel !== 2;
+  secondaryRotateRightButton.disabled = currentLevel !== 2;
   keys.clear();
   updatePlayer();
   resetCollectors();
@@ -729,9 +887,12 @@ function startGame() {
   resetResin();
   supportingResinDrop = null;
   mirrorSolved = false;
-  mirrorPosition = TRACK_HOME_POSITION;
+  mirrorPosition = level.startPosition;
   mirrorPositionSlider.value = `${Math.round(mirrorPosition * 100)}`;
-  mirrorAngle = getIdealMirrorAngles().primary - MIRROR_STEP_DEGREES * 2;
+  const idealAngles = getIdealMirrorAngles();
+  mirrorAngle = idealAngles.primary - MIRROR_STEP_DEGREES * level.mirrorTurns;
+  secondaryMirrorAngle = idealAngles.secondary
+    + MIRROR_STEP_DEGREES * level.secondaryMirrorTurns;
   updateLightPuzzle();
   playArea.focus();
 
@@ -759,6 +920,12 @@ function handleKeyDown(event) {
   if (event.code === "KeyQ" || event.code === "KeyE") {
     event.preventDefault();
     rotateMirror(event.code === "KeyQ" ? -1 : 1);
+    return;
+  }
+
+  if (event.code === "KeyJ" || event.code === "KeyL") {
+    event.preventDefault();
+    rotateSecondaryMirror(event.code === "KeyJ" ? -1 : 1);
     return;
   }
 
@@ -800,6 +967,8 @@ rotateLeftButton.addEventListener("click", () => rotateMirror(-1));
 rotateRightButton.addEventListener("click", () => rotateMirror(1));
 trackLeftButton.addEventListener("click", () => moveMirrorAlongTrack(-1));
 trackRightButton.addEventListener("click", () => moveMirrorAlongTrack(1));
+secondaryRotateLeftButton.addEventListener("click", () => rotateSecondaryMirror(-1));
+secondaryRotateRightButton.addEventListener("click", () => rotateSecondaryMirror(1));
 mirrorPositionSlider.addEventListener("input", () => {
   if (!isGameRunning()) {
     return;
