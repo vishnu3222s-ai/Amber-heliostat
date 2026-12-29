@@ -19,6 +19,9 @@ const reflectedBeam = document.querySelector("#beam-reflected");
 const secondReflectionBeam = document.querySelector("#beam-second-reflection");
 const rotateLeftButton = document.querySelector("#rotate-left");
 const rotateRightButton = document.querySelector("#rotate-right");
+const trackLeftButton = document.querySelector("#track-left");
+const trackRightButton = document.querySelector("#track-right");
+const mirrorPositionSlider = document.querySelector("#mirror-position");
 
 const keys = new Set();
 const collectors = Array.from(document.querySelectorAll(".collector"), (element) => ({
@@ -29,6 +32,10 @@ const collectors = Array.from(document.querySelectorAll(".collector"), (element)
   velocityY: 0,
 }));
 const MIRROR_STEP_DEGREES = 5;
+const TRACK_MIN_POSITION = 0.34;
+const TRACK_MAX_POSITION = 0.60;
+const TRACK_STEP = 0.01;
+const TRACK_HOME_POSITION = 0.48;
 let score = 0;
 let timeLeft = GAME_LENGTH_SECONDS;
 let timerId = null;
@@ -38,6 +45,7 @@ let playerX = 28;
 let playerY = 0;
 let verticalVelocity = 0;
 let mirrorAngle = 0;
+let mirrorPosition = TRACK_HOME_POSITION;
 let mirrorSolved = false;
 let collectorContact = false;
 
@@ -127,7 +135,7 @@ function getIdealMirrorAngles() {
   const height = playArea.clientHeight;
   const sourceX = width * 0.12;
   const sourceY = height * 0.18;
-  const firstMirrorX = width * 0.48;
+  const firstMirrorX = width * mirrorPosition;
   const firstMirrorY = height * 0.52;
   const secondMirrorX = width * 0.68;
   const secondMirrorY = height * 0.30;
@@ -135,11 +143,15 @@ function getIdealMirrorAngles() {
   const receiverY = height * 0.58;
   const incomingAngle = Math.atan2(firstMirrorY - sourceY, firstMirrorX - sourceX);
   const firstReflectionAngle = Math.atan2(secondMirrorY - firstMirrorY, secondMirrorX - firstMirrorX);
+  const homeReflectionAngle = Math.atan2(
+    secondMirrorY - firstMirrorY,
+    secondMirrorX - width * TRACK_HOME_POSITION,
+  );
   const secondReflectionAngle = Math.atan2(receiverY - secondMirrorY, receiverX - secondMirrorX);
 
   return {
     primary: (incomingAngle + firstReflectionAngle) * 90 / Math.PI,
-    secondary: (firstReflectionAngle + secondReflectionAngle) * 90 / Math.PI,
+    secondary: (homeReflectionAngle + secondReflectionAngle) * 90 / Math.PI,
   };
 }
 
@@ -204,7 +216,7 @@ function updateLightPuzzle() {
   const width = playArea.clientWidth;
   const height = playArea.clientHeight;
   const source = { x: width * 0.12, y: height * 0.18 };
-  const firstMirror = { x: width * 0.48, y: height * 0.52 };
+  const firstMirror = { x: width * mirrorPosition, y: height * 0.52 };
   const secondMirror = { x: width * 0.68, y: height * 0.30 };
   const receiverCenter = { x: width * 0.84, y: height * 0.58 };
   const angles = getIdealMirrorAngles();
@@ -239,6 +251,7 @@ function updateLightPuzzle() {
   secondReflectionBeam.style.opacity = secondMirrorHit ? "1" : "0";
   document.querySelector("#sun-beams").setAttribute("viewBox", `0 0 ${width} ${height}`);
   mirror.style.setProperty("--mirror-angle", `${mirrorAngle}deg`);
+  mirror.style.left = `${mirrorPosition * 100}%`;
   secondaryMirror.style.setProperty("--mirror-angle", `${angles.secondary}deg`);
   mirrorAngleLabel.textContent = `${Math.round(mirrorAngle)}°`;
   secondaryMirror.classList.toggle("is-active", isGameRunning() && secondMirrorHit !== null);
@@ -296,6 +309,19 @@ function rotateMirror(direction) {
   updateLightPuzzle();
 }
 
+function moveMirrorAlongTrack(direction) {
+  if (!isGameRunning()) {
+    return;
+  }
+
+  mirrorPosition = Math.max(
+    TRACK_MIN_POSITION,
+    Math.min(TRACK_MAX_POSITION, mirrorPosition + direction * TRACK_STEP),
+  );
+  mirrorPositionSlider.value = `${Math.round(mirrorPosition * 100)}`;
+  updateLightPuzzle();
+}
+
 function overlapsShard() {
   const playerBottom = FLOOR_HEIGHT + playerY;
   const targetBottom = FLOOR_HEIGHT + shardY;
@@ -319,6 +345,9 @@ function endGame() {
   startButton.textContent = "Explore again";
   rotateLeftButton.disabled = true;
   rotateRightButton.disabled = true;
+  trackLeftButton.disabled = true;
+  trackRightButton.disabled = true;
+  mirrorPositionSlider.disabled = true;
   message.textContent = `The light fades. Final score: ${score} points.`;
 }
 
@@ -375,11 +404,16 @@ function startGame() {
   startButton.textContent = "Exploring...";
   rotateLeftButton.disabled = false;
   rotateRightButton.disabled = false;
+  trackLeftButton.disabled = false;
+  trackRightButton.disabled = false;
+  mirrorPositionSlider.disabled = false;
   keys.clear();
   updatePlayer();
   resetCollectors();
   collectorContact = false;
   mirrorSolved = false;
+  mirrorPosition = TRACK_HOME_POSITION;
+  mirrorPositionSlider.value = `${Math.round(mirrorPosition * 100)}`;
   mirrorAngle = getIdealMirrorAngles().primary - 30;
   updateLightPuzzle();
   playArea.focus();
@@ -404,6 +438,12 @@ function handleKeyDown(event) {
   if (event.code === "KeyQ" || event.code === "KeyE") {
     event.preventDefault();
     rotateMirror(event.code === "KeyQ" ? -1 : 1);
+    return;
+  }
+
+  if (event.code === "KeyZ" || event.code === "KeyX") {
+    event.preventDefault();
+    moveMirrorAlongTrack(event.code === "KeyZ" ? -1 : 1);
     return;
   }
 
@@ -432,6 +472,16 @@ function handleKeyUp(event) {
 startButton.addEventListener("click", startGame);
 rotateLeftButton.addEventListener("click", () => rotateMirror(-1));
 rotateRightButton.addEventListener("click", () => rotateMirror(1));
+trackLeftButton.addEventListener("click", () => moveMirrorAlongTrack(-1));
+trackRightButton.addEventListener("click", () => moveMirrorAlongTrack(1));
+mirrorPositionSlider.addEventListener("input", () => {
+  if (!isGameRunning()) {
+    return;
+  }
+
+  mirrorPosition = Number(mirrorPositionSlider.value) / 100;
+  updateLightPuzzle();
+});
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
 window.addEventListener("blur", () => keys.clear());
