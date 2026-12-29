@@ -82,20 +82,26 @@
         <p class="game-message" id="message" aria-live="polite">Align the mirrors to awaken the sun collectors.</p>
       </section>
 
-      <div class="mirror-controls" aria-label="Sun mirror controls">
-        <span class="mirror-controls-label">Rotate mirror 1</span>
-        <button class="rotate-button" id="rotate-left" type="button" aria-label="Rotate mirror 1 counterclockwise" disabled>↶</button>
-        <button class="rotate-button" id="rotate-right" type="button" aria-label="Rotate mirror 1 clockwise" disabled>↷</button>
-        <span class="mirror-controls-keys">Q / E</span>
-        <span class="mirror-angle" id="mirror-angle" aria-live="polite">0°</span>
-      </div>
+      <div class="lower-controls" id="lower-controls">
+        <div class="mirror-controls" aria-label="Sun mirror controls">
+          <span class="mirror-controls-label">Rotate mirror 1</span>
+          <button class="rotate-button" id="rotate-left" type="button" aria-label="Rotate mirror 1 counterclockwise" disabled>↶</button>
+          <button class="rotate-button" id="rotate-right" type="button" aria-label="Rotate mirror 1 clockwise" disabled>↷</button>
+          <span class="mirror-controls-keys">Q / E</span>
+          <span class="mirror-angle" id="mirror-angle" aria-live="polite">0°</span>
+        </div>
 
-      <div class="track-controls" aria-label="Mirror track controls">
-        <span class="mirror-controls-label">Slide mirror 1</span>
-        <button class="rotate-button" id="track-left" type="button" aria-label="Move mirror 1 left along track" disabled>←</button>
-        <input class="track-slider" id="mirror-position" type="range" min="34" max="60" step="1" value="48" aria-label="Slide mirror 1 along its track" disabled>
-        <button class="rotate-button" id="track-right" type="button" aria-label="Move mirror 1 right along track" disabled>→</button>
-        <span class="mirror-controls-keys">Z / X</span>
+        <div class="track-controls" aria-label="Mirror track controls">
+          <span class="mirror-controls-label">Slide mirror 1</span>
+          <button class="rotate-button" id="track-left" type="button" aria-label="Move mirror 1 left along track" disabled>←</button>
+          <input class="track-slider" id="mirror-position" type="range" min="34" max="60" step="1" value="48" aria-label="Slide mirror 1 along its track" disabled>
+          <button class="rotate-button" id="track-right" type="button" aria-label="Move mirror 1 right along track" disabled>→</button>
+          <span class="mirror-controls-keys">Z / X</span>
+        </div>
+
+        <div class="control-water" id="control-water" aria-hidden="true">
+          <span class="control-water-surface"></span>
+        </div>
       </div>
 
       <button class="start-button" id="start-button" type="button">Enter the cavern</button>
