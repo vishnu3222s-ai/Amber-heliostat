@@ -120,6 +120,9 @@ let verticalVelocity = 0;
 let isGrounded = true;
 let elapsedGameSeconds = 0;
 let waterLevel = INITIAL_WATER_LEVEL;
+let waterStageIndex = 0;
+let waterCurrentDirection = 1;
+let waterIsSurging = false;
 let nextResinDropAt = LEVELS[1].firstResinDrop;
 let mirrorAngle = 0;
 let secondaryMirrorAngle = 0;
@@ -159,7 +162,10 @@ function updateWater(delta) {
     Math.floor(elapsedGameSeconds / WATER_RISE_INTERVAL_SECONDS),
   );
   const targetLevel = INITIAL_WATER_LEVEL + completedStages * waterStepHeight;
+  waterStageIndex = completedStages;
+  waterCurrentDirection = completedStages % 2 === 0 ? 1 : -1;
   waterLevel = Math.min(targetLevel, waterLevel + waterRiseSpeed * delta);
+  waterIsSurging = waterLevel < targetLevel;
   renderWater();
 }
 
@@ -209,6 +215,9 @@ function hardenResinDrop(drop) {
   drop.state = "hardened";
   drop.width = 44;
   drop.height = 17;
+  drop.deltaX = 0;
+  drop.driftDirection = waterCurrentDirection;
+  drop.waterStageIndex = waterStageIndex;
   drop.x = Math.max(0, Math.min(drop.x, playArea.clientWidth - drop.width));
   drop.y = getResinSurfaceY() - drop.height;
   drop.element.classList.add("is-hardened");
@@ -247,7 +256,24 @@ function updateResin(delta, previousPlayerX, previousPlayerY) {
 
   resinDrops.forEach((drop) => {
     if (drop.state === "hardened") {
+      if (drop.waterStageIndex !== waterStageIndex) {
+        drop.driftDirection = waterCurrentDirection;
+        drop.waterStageIndex = waterStageIndex;
+      }
+
+      const previousX = drop.x;
+      const currentSpeed = waterIsSurging ? 48 : 12;
+      const maxX = Math.max(0, playArea.clientWidth - drop.width);
+      drop.x += drop.driftDirection * currentSpeed * delta;
+
+      if (drop.x <= 0 || drop.x >= maxX) {
+        drop.x = Math.max(0, Math.min(drop.x, maxX));
+        drop.driftDirection *= -1;
+      }
+
+      drop.deltaX = drop.x - previousX;
       drop.y = surfaceY - drop.height;
+      drop.element.style.left = `${drop.x}px`;
       drop.element.style.top = `${drop.y}px`;
       return;
     }
@@ -752,6 +778,8 @@ function updateGame(timestamp) {
   updateWater(delta);
 
   if (supportingResinDrop) {
+    playerX += supportingResinDrop.deltaX;
+    supportingResinDrop.deltaX = 0;
     const supportedHeight = waterLevel + supportingResinDrop.height;
     const stillSupported = playerX < supportingResinDrop.x + supportingResinDrop.width
       && playerX + player.offsetWidth > supportingResinDrop.x;
@@ -873,7 +901,7 @@ function startGame() {
   updateWater(0);
   message.textContent = currentLevel === 1
     ? "Step 1 of 2: press E or tap ↷ twice to light the receiver."
-    : "The water is rising. Shift mirror 1 along its track, then rotate it to catch the second mirror.";
+    : "Water surges sweep resin rafts across the cavern. Ride one, but jump free when the current reverses.";
   startButton.disabled = true;
   startButton.textContent = "Exploring...";
   rotateLeftButton.disabled = false;
