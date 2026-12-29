@@ -602,6 +602,21 @@ function updateGame(timestamp) {
   const previousPlayerY = playerY;
   updateWater(delta);
 
+  if (supportingResinDrop) {
+    const supportedHeight = waterLevel + supportingResinDrop.height;
+    const stillSupported = playerX < supportingResinDrop.x + supportingResinDrop.width
+      && playerX + player.offsetWidth > supportingResinDrop.x;
+
+    if (stillSupported) {
+      playerY = supportedHeight;
+      verticalVelocity = 0;
+      isGrounded = true;
+    } else {
+      supportingResinDrop = null;
+      isGrounded = false;
+    }
+  }
+
   const submersion = getPlayerSubmersion();
 
   if (isGrounded && submersion >= 1 / BUOYANCY) {
@@ -659,10 +674,11 @@ function updateGame(timestamp) {
     }
   }
 
-  player.classList.toggle("is-in-water", submersion > 0.12);
+  updateResin(delta, previousPlayerX, previousPlayerY);
+  resolveResinLandings(previousPlayerY);
+  player.classList.toggle("is-in-water", getPlayerSubmersion() > 0.12);
   player.classList.toggle("is-moving", Math.abs(horizontalVelocity) > 12 && isGrounded);
   updatePlayer();
-
   updateCollectors(delta, previousPlayerX, previousPlayerY);
 
   animationFrameId = window.requestAnimationFrame(updateGame);
@@ -696,6 +712,8 @@ function startGame() {
   updatePlayer();
   resetCollectors();
   collectorContact = false;
+  resetResin();
+  supportingResinDrop = null;
   mirrorSolved = false;
   mirrorPosition = TRACK_HOME_POSITION;
   mirrorPositionSlider.value = `${Math.round(mirrorPosition * 100)}`;
@@ -752,8 +770,10 @@ function handleKeyDown(event) {
   if (jumpKey && !event.repeat && isGrounded) {
     verticalVelocity = getPlayerSubmersion() > 0.3 ? SWIM_STROKE_SPEED : JUMP_SPEED;
     isGrounded = false;
+    supportingResinDrop = null;
   } else if (jumpKey && !event.repeat && getPlayerSubmersion() > 0.3) {
     verticalVelocity = Math.max(verticalVelocity, SWIM_STROKE_SPEED);
+    supportingResinDrop = null;
   }
 }
 
