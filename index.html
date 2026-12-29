@@ -13,7 +13,7 @@
       <header class="game-header">
         <p class="eyebrow">The fossil chamber</p>
         <h1>Amber Cavern</h1>
-        <p class="instructions">Explore the fossil chamber. Move with A/D or the arrow keys, and jump with W, ↑, or Space.</p>
+        <p class="instructions">Move with A/D or ←/→, jump with W, ↑, or Space, and rotate the mirror with Q/E.</p>
       </header>
 
       <section class="scoreboard" aria-label="Game stats">
@@ -37,6 +37,17 @@
           <span class="crystal crystal-one"></span>
           <span class="crystal crystal-two"></span>
         </div>
+        <svg class="sun-beams" id="sun-beams" aria-hidden="true">
+          <line class="beam beam-incoming" id="beam-incoming"></line>
+          <line class="beam beam-reflected" id="beam-reflected"></line>
+        </svg>
+        <div class="sun-source" id="sun-source" aria-hidden="true"><span>☀</span></div>
+        <div class="receiver" id="receiver" aria-hidden="true"><span>◆</span></div>
+        <div class="mirror" id="mirror" aria-hidden="true">
+          <span class="mirror-post"></span>
+          <span class="mirror-blade" id="mirror-blade"></span>
+          <span class="mirror-pivot"></span>
+        </div>
         <div class="cave-floor" aria-hidden="true"></div>
         <div class="player" id="player" role="img" aria-label="Cavern explorer">
           <span class="player-backpack"></span>
@@ -49,6 +60,14 @@
         <span class="target" id="target" aria-hidden="true">✦</span>
         <p class="game-message" id="message" aria-live="polite">The cavern is waiting...</p>
       </section>
+
+      <div class="mirror-controls" aria-label="Sun mirror controls">
+        <span class="mirror-controls-label">Rotate mirror</span>
+        <button class="rotate-button" id="rotate-left" type="button" aria-label="Rotate mirror counterclockwise" disabled>↶</button>
+        <button class="rotate-button" id="rotate-right" type="button" aria-label="Rotate mirror clockwise" disabled>↷</button>
+        <span class="mirror-controls-keys">Q / E</span>
+        <span class="mirror-angle" id="mirror-angle" aria-live="polite">0°</span>
+      </div>
 
       <button class="start-button" id="start-button" type="button">Enter the cavern</button>
     </main>
