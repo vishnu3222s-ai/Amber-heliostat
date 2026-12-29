@@ -13,7 +13,7 @@
       <header class="game-header">
         <p class="eyebrow">The fossil chamber</p>
         <h1>Amber Cavern</h1>
-        <p class="instructions">Move with A/D or ←/→, jump with W/↑/Space, slide mirror 1 with Z/X or the track, and rotate it with Q/E.</p>
+        <p class="instructions">Move with A/D or ←/→, jump with W/↑/Space, and direct sunlight with mirror 1. Rising water affects movement over time.</p>
       </header>
 
       <section class="scoreboard" aria-label="Game stats">
@@ -25,9 +25,13 @@
           <span class="stat-label">Time</span>
           <span class="stat-value"><span id="time">30</span><span class="seconds">s</span></span>
         </div>
+        <div class="stat">
+          <span class="stat-label">Water</span>
+          <span class="stat-value"><span id="water-level">0</span><span class="seconds">%</span></span>
+        </div>
       </section>
 
-      <section class="play-area" id="play-area" tabindex="0" aria-label="Amber cavern game area. Move with A and D or the arrow keys. Jump with W, the up arrow, or Space. Slide mirror 1 along its rail with Z and X, rotate it with Q and E, and direct sunlight to the collectors.">
+      <section class="play-area" id="play-area" tabindex="0" aria-label="Amber cavern game area with gradually rising water. Move with A and D or the arrow keys. Jump with W, the up arrow, or Space. Slide mirror 1 along its rail with Z and X, rotate it with Q and E, and direct sunlight to the collectors.">
         <div class="cavern-art" aria-hidden="true">
           <span class="stalactite stalactite-one"></span>
           <span class="stalactite stalactite-two"></span>
@@ -60,6 +64,10 @@
           <span class="mirror-pivot"></span>
         </div>
         <div class="cave-floor" aria-hidden="true"></div>
+        <div class="rising-water" id="rising-water" aria-hidden="true">
+          <span class="water-surface"></span>
+          <span class="water-caustics"></span>
+        </div>
         <div class="player" id="player" role="img" aria-label="Cavern explorer">
           <span class="player-backpack"></span>
           <span class="player-head"></span>
