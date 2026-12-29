@@ -58,7 +58,7 @@ let score = 0;
 let timeLeft = GAME_LENGTH_SECONDS;
 let timerId = null;
 let animationFrameId = null;
-let lastFrameTime = 0;
+let lastFrameTime = null;
 let playerX = 28;
 let playerY = 0;
 let horizontalVelocity = 0;
@@ -448,7 +448,7 @@ function updateGame(timestamp) {
     return;
   }
 
-  const delta = lastFrameTime === 0 ? 0 : Math.min((timestamp - lastFrameTime) / 1000, 0.04);
+  const delta = lastFrameTime === null ? 0 : Math.min((timestamp - lastFrameTime) / 1000, 0.04);
   lastFrameTime = timestamp;
 
   const movingLeft = keys.has("ArrowLeft") || keys.has("KeyA");
@@ -536,7 +536,7 @@ function startGame() {
   isGrounded = true;
   elapsedGameSeconds = 0;
   waterLevel = INITIAL_WATER_LEVEL;
-  lastFrameTime = 0;
+  lastFrameTime = null;
   scoreElement.textContent = score;
   timeElement.textContent = timeLeft;
   updateWater(0);
