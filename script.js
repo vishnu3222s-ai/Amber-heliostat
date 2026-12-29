@@ -1,5 +1,7 @@
 const GAME_LENGTH_SECONDS = 30;
 const FLOOR_HEIGHT = 28;
+const INITIAL_WATER_LEVEL = 2;
+const MAX_WATER_LEVEL = 96;
 const PLAYER_ACCELERATION = 1450;
 const PLAYER_MAX_SPEED = 240;
 const GROUND_FRICTION = 1900;
@@ -7,11 +9,18 @@ const AIR_DRAG = 180;
 const AIR_CONTROL = 0.62;
 const JUMP_SPEED = 610;
 const GRAVITY = 1650;
+const BUOYANCY = 1.28;
+const WATER_HORIZONTAL_DRAG = 2.4;
+const WATER_VERTICAL_DRAG = 2.1;
+const SWIM_STROKE_SPEED = 270;
+const MAX_FALL_SPEED = 620;
 
 const scoreElement = document.querySelector("#score");
 const timeElement = document.querySelector("#time");
 const playArea = document.querySelector("#play-area");
 const player = document.querySelector("#player");
+const risingWater = document.querySelector("#rising-water");
+const waterLevelElement = document.querySelector("#water-level");
 const message = document.querySelector("#message");
 const startButton = document.querySelector("#start-button");
 const mirror = document.querySelector("#mirror");
@@ -50,6 +59,8 @@ let playerY = 0;
 let horizontalVelocity = 0;
 let verticalVelocity = 0;
 let isGrounded = true;
+let elapsedGameSeconds = 0;
+let waterLevel = INITIAL_WATER_LEVEL;
 let mirrorAngle = 0;
 let mirrorPosition = TRACK_HOME_POSITION;
 let mirrorSolved = false;
@@ -62,6 +73,20 @@ function isGameRunning() {
 function updatePlayer() {
   player.style.left = `${playerX}px`;
   player.style.bottom = `${FLOOR_HEIGHT + playerY}px`;
+}
+
+function updateWater(delta) {
+  elapsedGameSeconds = Math.min(GAME_LENGTH_SECONDS, elapsedGameSeconds + delta);
+  waterLevel = INITIAL_WATER_LEVEL
+    + (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) * elapsedGameSeconds / GAME_LENGTH_SECONDS;
+  risingWater.style.height = `${waterLevel}px`;
+  waterLevelElement.textContent = Math.round(
+    (waterLevel - INITIAL_WATER_LEVEL) / (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) * 100,
+  );
+}
+
+function getPlayerSubmersion() {
+  return Math.max(0, Math.min(1, (waterLevel - playerY) / player.offsetHeight));
 }
 
 function updateCollectorPosition(collector) {
@@ -412,18 +437,28 @@ function updateGame(timestamp) {
   const direction = Number(movingRight) - Number(movingLeft);
   const previousPlayerX = playerX;
   const previousPlayerY = playerY;
+  updateWater(delta);
+
+  const submersion = getPlayerSubmersion();
+
+  if (isGrounded && submersion >= 1 / BUOYANCY) {
+    isGrounded = false;
+  }
 
   if (direction !== 0) {
-    horizontalVelocity += direction * PLAYER_ACCELERATION * delta * (isGrounded ? 1 : AIR_CONTROL);
+    const waterControl = 1 - 0.68 * submersion;
+    horizontalVelocity += direction * PLAYER_ACCELERATION * waterControl * delta * (isGrounded ? 1 : AIR_CONTROL);
   } else {
-    const friction = isGrounded ? GROUND_FRICTION : AIR_DRAG;
+    const friction = (isGrounded ? GROUND_FRICTION : AIR_DRAG) + WATER_HORIZONTAL_DRAG * submersion * PLAYER_MAX_SPEED;
     horizontalVelocity -= Math.sign(horizontalVelocity) * Math.min(
       Math.abs(horizontalVelocity),
       friction * delta,
     );
   }
 
-  horizontalVelocity = Math.max(-PLAYER_MAX_SPEED, Math.min(horizontalVelocity, PLAYER_MAX_SPEED));
+  horizontalVelocity *= Math.exp(-WATER_HORIZONTAL_DRAG * submersion * delta);
+  const maxSpeed = PLAYER_MAX_SPEED * (1 - 0.48 * submersion);
+  horizontalVelocity = Math.max(-maxSpeed, Math.min(horizontalVelocity, maxSpeed));
   playerX += horizontalVelocity * delta;
 
   if (playerX < 0) {
@@ -441,13 +476,17 @@ function updateGame(timestamp) {
   }
 
   if (!isGrounded) {
+    const buoyantAcceleration = GRAVITY * (BUOYANCY * submersion - 1);
+    verticalVelocity += buoyantAcceleration * delta;
+    verticalVelocity *= Math.exp(-WATER_VERTICAL_DRAG * submersion * delta);
+    verticalVelocity = Math.max(-MAX_FALL_SPEED, Math.min(verticalVelocity, JUMP_SPEED));
     playerY += verticalVelocity * delta;
-    verticalVelocity -= GRAVITY * delta;
 
     if (playerY <= 0) {
       playerY = 0;
       verticalVelocity = 0;
       isGrounded = true;
+      horizontalVelocity *= 0.82;
     } else {
       const ceilingY = Math.max(0, playArea.clientHeight - FLOOR_HEIGHT - player.offsetHeight);
       if (playerY >= ceilingY) {
@@ -457,6 +496,7 @@ function updateGame(timestamp) {
     }
   }
 
+  player.classList.toggle("is-in-water", submersion > 0.12);
   player.classList.toggle("is-moving", Math.abs(horizontalVelocity) > 12 && isGrounded);
   updatePlayer();
 
@@ -475,9 +515,12 @@ function startGame() {
   horizontalVelocity = 0;
   verticalVelocity = 0;
   isGrounded = true;
+  elapsedGameSeconds = 0;
+  waterLevel = INITIAL_WATER_LEVEL;
   lastFrameTime = 0;
   scoreElement.textContent = score;
   timeElement.textContent = timeLeft;
+  updateWater(0);
   message.textContent = "The amber is yours. Find it!";
   startButton.disabled = true;
   startButton.textContent = "Exploring...";
@@ -544,8 +587,10 @@ function handleKeyDown(event) {
   }
 
   if (jumpKey && !event.repeat && isGrounded) {
-    verticalVelocity = JUMP_SPEED;
+    verticalVelocity = getPlayerSubmersion() > 0.3 ? SWIM_STROKE_SPEED : JUMP_SPEED;
     isGrounded = false;
+  } else if (jumpKey && !event.repeat && getPlayerSubmersion() > 0.3) {
+    verticalVelocity = Math.max(verticalVelocity, SWIM_STROKE_SPEED);
   }
 }
 
