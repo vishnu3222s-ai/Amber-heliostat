@@ -80,9 +80,12 @@ function updateWater(delta) {
   waterLevel = INITIAL_WATER_LEVEL
     + (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) * elapsedGameSeconds / GAME_LENGTH_SECONDS;
   risingWater.style.height = `${waterLevel}px`;
-  waterLevelElement.textContent = Math.round(
+  const waterPercent = Math.round(
     (waterLevel - INITIAL_WATER_LEVEL) / (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) * 100,
   );
+  if (waterLevelElement.textContent !== `${waterPercent}`) {
+    waterLevelElement.textContent = waterPercent;
+  }
 }
 
 function getPlayerSubmersion() {
