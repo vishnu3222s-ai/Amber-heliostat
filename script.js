@@ -21,9 +21,8 @@ const rotateLeftButton = document.querySelector("#rotate-left");
 const rotateRightButton = document.querySelector("#rotate-right");
 
 const keys = new Set();
-const collectors = Array.from(document.querySelectorAll(".collector"), (element, index) => ({
+const collectors = Array.from(document.querySelectorAll(".collector"), (element) => ({
   element,
-  index,
   x: 0,
   y: 0,
   velocityX: 0,
@@ -320,7 +319,7 @@ function endGame() {
   startButton.textContent = "Explore again";
   rotateLeftButton.disabled = true;
   rotateRightButton.disabled = true;
-  message.textContent = `The light fades. You found ${score} ${score === 1 ? "shard" : "shards"}.`;
+  message.textContent = `The light fades. Final score: ${score} points.`;
 }
 
 function updateGame(timestamp) {
