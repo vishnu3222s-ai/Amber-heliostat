@@ -322,17 +322,6 @@ function moveMirrorAlongTrack(direction) {
   updateLightPuzzle();
 }
 
-function overlapsShard() {
-  const playerBottom = FLOOR_HEIGHT + playerY;
-  const targetBottom = FLOOR_HEIGHT + shardY;
-  const horizontalOverlap = playerX < shardX + target.offsetWidth
-    && playerX + player.offsetWidth > shardX;
-  const verticalOverlap = playerBottom < targetBottom + target.offsetHeight
-    && playerBottom + player.offsetHeight > targetBottom;
-
-  return horizontalOverlap && verticalOverlap;
-}
-
 function endGame() {
   window.clearInterval(timerId);
   timerId = null;
