@@ -19,12 +19,18 @@ const WATER_HORIZONTAL_DRAG = 2.4;
 const WATER_VERTICAL_DRAG = 2.1;
 const SWIM_STROKE_SPEED = 270;
 const MAX_FALL_SPEED = 620;
+const RESIN_FIRST_DROP_SECONDS = 1.5;
+const RESIN_DROP_INTERVAL_SECONDS = 4.5;
+const MAX_RESIN_DROPS = 6;
+const RESIN_GRAVITY = 780;
+const RESIN_MAX_FALL_SPEED = 420;
 
 const scoreElement = document.querySelector("#score");
 const timeElement = document.querySelector("#time");
 const playArea = document.querySelector("#play-area");
 const player = document.querySelector("#player");
 const risingWater = document.querySelector("#rising-water");
+const resinField = document.querySelector("#resin-field");
 const waterLevelElement = document.querySelector("#water-level");
 const lowerControls = document.querySelector("#lower-controls");
 const controlWater = document.querySelector("#control-water");
@@ -44,6 +50,7 @@ const trackRightButton = document.querySelector("#track-right");
 const mirrorPositionSlider = document.querySelector("#mirror-position");
 
 const keys = new Set();
+const resinDrops = [];
 const collectors = Array.from(document.querySelectorAll(".collector"), (element) => ({
   element,
   x: 0,
@@ -68,10 +75,12 @@ let verticalVelocity = 0;
 let isGrounded = true;
 let elapsedGameSeconds = 0;
 let waterLevel = INITIAL_WATER_LEVEL;
+let nextResinDropAt = RESIN_FIRST_DROP_SECONDS;
 let mirrorAngle = 0;
 let mirrorPosition = TRACK_HOME_POSITION;
 let mirrorSolved = false;
 let collectorContact = false;
+let supportingResinDrop = null;
 
 function isGameRunning() {
   return timerId !== null;
