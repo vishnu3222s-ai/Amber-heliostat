@@ -8,7 +8,6 @@ const scoreElement = document.querySelector("#score");
 const timeElement = document.querySelector("#time");
 const playArea = document.querySelector("#play-area");
 const player = document.querySelector("#player");
-const target = document.querySelector("#target");
 const message = document.querySelector("#message");
 const startButton = document.querySelector("#start-button");
 const mirror = document.querySelector("#mirror");
@@ -22,6 +21,14 @@ const rotateLeftButton = document.querySelector("#rotate-left");
 const rotateRightButton = document.querySelector("#rotate-right");
 
 const keys = new Set();
+const collectors = Array.from(document.querySelectorAll(".collector"), (element, index) => ({
+  element,
+  index,
+  x: 0,
+  y: 0,
+  velocityX: 0,
+  velocityY: 0,
+}));
 const MIRROR_STEP_DEGREES = 5;
 let score = 0;
 let timeLeft = GAME_LENGTH_SECONDS;
@@ -31,27 +38,89 @@ let lastFrameTime = 0;
 let playerX = 28;
 let playerY = 0;
 let verticalVelocity = 0;
-let shardX = 0;
-let shardY = 0;
 let mirrorAngle = 0;
 let mirrorSolved = false;
+let collectorContact = false;
 
 function isGameRunning() {
   return timerId !== null;
 }
 
-function placeShard() {
-  const maxX = Math.max(0, playArea.clientWidth - target.offsetWidth);
-  const maxY = Math.max(0, playArea.clientHeight - FLOOR_HEIGHT - target.offsetHeight);
-  shardX = Math.random() * maxX;
-  shardY = Math.random() * Math.min(76, maxY);
-  target.style.left = `${shardX}px`;
-  target.style.bottom = `${FLOOR_HEIGHT + shardY}px`;
-}
-
 function updatePlayer() {
   player.style.left = `${playerX}px`;
   player.style.bottom = `${FLOOR_HEIGHT + playerY}px`;
+}
+
+function updateCollectorPosition(collector) {
+  collector.element.style.left = `${collector.x}px`;
+  collector.element.style.bottom = `${FLOOR_HEIGHT + collector.y}px`;
+}
+
+function resetCollectors() {
+  const maxX = Math.max(0, playArea.clientWidth - collectors[0].element.offsetWidth);
+  const maxY = Math.max(0, Math.min(96, playArea.clientHeight - FLOOR_HEIGHT - collectors[0].element.offsetHeight));
+
+  collectors.forEach((collector, index) => {
+    collector.x = maxX * (index + 1) / (collectors.length + 1);
+    collector.y = Math.min(maxY, 18 + index * 30);
+    collector.velocityX = index % 2 === 0 ? 48 + index * 8 : -52 - index * 8;
+    collector.velocityY = index % 2 === 0 ? 17 : -19;
+    collector.element.classList.remove("is-sunlit");
+    updateCollectorPosition(collector);
+  });
+}
+
+function updateCollectors(delta) {
+  const sunlightIsActive = receiver.classList.contains("is-lit");
+  const maxY = Math.max(0, Math.min(96, playArea.clientHeight - FLOOR_HEIGHT - collectors[0].element.offsetHeight));
+  let touchingWithoutSunlight = false;
+
+  collectors.forEach((collector) => {
+    const maxX = Math.max(0, playArea.clientWidth - collector.element.offsetWidth);
+    collector.x += collector.velocityX * delta;
+    collector.y += collector.velocityY * delta;
+
+    if (collector.x <= 0 || collector.x >= maxX) {
+      collector.x = Math.max(0, Math.min(collector.x, maxX));
+      collector.velocityX *= -1;
+    }
+
+    if (collector.y <= 0 || collector.y >= maxY) {
+      collector.y = Math.max(0, Math.min(collector.y, maxY));
+      collector.velocityY *= -1;
+    }
+
+    collector.element.classList.toggle("is-sunlit", sunlightIsActive);
+    updateCollectorPosition(collector);
+
+    const collectorBottom = FLOOR_HEIGHT + collector.y;
+    const horizontalOverlap = playerX < collector.x + collector.element.offsetWidth
+      && playerX + player.offsetWidth > collector.x;
+    const verticalOverlap = FLOOR_HEIGHT + playerY < collectorBottom + collector.element.offsetHeight
+      && FLOOR_HEIGHT + playerY + player.offsetHeight > collectorBottom;
+
+    if (!horizontalOverlap || !verticalOverlap) {
+      return;
+    }
+
+    if (!sunlightIsActive) {
+      touchingWithoutSunlight = true;
+      return;
+    }
+
+    score += 1;
+    scoreElement.textContent = score;
+    message.textContent = `Sunlit collector caught! ${score} ${score === 1 ? "shard" : "shards"} found.`;
+    collector.x = playerX < playArea.clientWidth / 2 ? maxX : 0;
+    collector.y = Math.random() * maxY;
+    updateCollectorPosition(collector);
+  });
+
+  if (touchingWithoutSunlight && !collectorContact) {
+    message.textContent = "The collectors are dormant. Align both mirrors to bathe them in sunlight.";
+  }
+
+  collectorContact = touchingWithoutSunlight;
 }
 
 function getIdealMirrorAngles() {
@@ -244,6 +313,7 @@ function endGame() {
   timerId = null;
   window.cancelAnimationFrame(animationFrameId);
   animationFrameId = null;
+  updateLightPuzzle();
   keys.clear();
   player.classList.remove("is-moving");
   startButton.disabled = false;
@@ -285,12 +355,7 @@ function updateGame(timestamp) {
 
   updatePlayer();
 
-  if (overlapsShard()) {
-    score += 1;
-    scoreElement.textContent = score;
-    message.textContent = `Amber shard collected! ${score} ${score === 1 ? "shard" : "shards"} found.`;
-    placeShard();
-  }
+  updateCollectors(delta);
 
   animationFrameId = window.requestAnimationFrame(updateGame);
 }
@@ -313,7 +378,8 @@ function startGame() {
   rotateRightButton.disabled = false;
   keys.clear();
   updatePlayer();
-  placeShard();
+  resetCollectors();
+  collectorContact = false;
   mirrorSolved = false;
   mirrorAngle = getIdealMirrorAngles().primary - 30;
   updateLightPuzzle();
@@ -373,7 +439,10 @@ window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", () => {
   playerX = Math.max(0, Math.min(playerX, playArea.clientWidth - player.offsetWidth));
   updatePlayer();
+  resetCollectors();
   if (isGameRunning()) {
     updateLightPuzzle();
   }
 });
+
+resetCollectors();
