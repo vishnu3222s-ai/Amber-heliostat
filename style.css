@@ -423,6 +423,16 @@ h1 {
   display: block;
 }
 
+.mirror-tertiary .mirror-blade {
+  border-color: #e3f7ff;
+  background: linear-gradient(180deg, #f8ffff, #b5e7ee 42%, #4b8592);
+}
+
+.mirror-tertiary .mirror-pivot {
+  border-color: #e3f7ff;
+  background: #9bd5df;
+}
+
 .mirror-secondary.is-active .mirror-blade {
   box-shadow: 0 0 14px 5px rgba(255, 220, 147, 0.9), 0 2px 6px rgba(0, 0, 0, 0.55);
 }

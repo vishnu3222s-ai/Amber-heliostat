@@ -521,6 +521,9 @@ function updateLightPuzzle() {
   const receiverCenter = { x: width * 0.84, y: height * 0.58 };
   const angles = getIdealMirrorAngles();
   const thirdMirrorIsActive = currentLevel === 2;
+  if (!thirdMirrorIsActive) {
+    secondaryMirrorAngle = angles.secondary;
+  }
   const incomingAngle = Math.atan2(firstMirror.y - source.y, firstMirror.x - source.x);
   const firstReflectedAngle = 2 * mirrorAngle * Math.PI / 180 - incomingAngle;
   const firstDirection = {
