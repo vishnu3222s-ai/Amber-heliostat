@@ -2,6 +2,11 @@ const GAME_LENGTH_SECONDS = 30;
 const FLOOR_HEIGHT = 28;
 const INITIAL_WATER_LEVEL = 2;
 const MAX_WATER_LEVEL = 96;
+const WATER_RISE_INTERVAL_SECONDS = 10;
+const WATER_RISE_DURATION_SECONDS = 0.9;
+const WATER_STAGE_COUNT = GAME_LENGTH_SECONDS / WATER_RISE_INTERVAL_SECONDS;
+const WATER_STEP_HEIGHT = (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) / WATER_STAGE_COUNT;
+const WATER_RISE_SPEED = WATER_STEP_HEIGHT / WATER_RISE_DURATION_SECONDS;
 const PLAYER_ACCELERATION = 1450;
 const PLAYER_MAX_SPEED = 240;
 const GROUND_FRICTION = 1900;
@@ -75,10 +80,7 @@ function updatePlayer() {
   player.style.bottom = `${FLOOR_HEIGHT + playerY}px`;
 }
 
-function updateWater(delta) {
-  elapsedGameSeconds = Math.min(GAME_LENGTH_SECONDS, elapsedGameSeconds + delta);
-  waterLevel = INITIAL_WATER_LEVEL
-    + (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) * elapsedGameSeconds / GAME_LENGTH_SECONDS;
+function renderWater() {
   risingWater.style.height = `${waterLevel}px`;
   const waterPercent = Math.round(
     (waterLevel - INITIAL_WATER_LEVEL) / (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) * 100,
@@ -86,6 +88,17 @@ function updateWater(delta) {
   if (waterLevelElement.textContent !== `${waterPercent}`) {
     waterLevelElement.textContent = waterPercent;
   }
+}
+
+function updateWater(delta) {
+  elapsedGameSeconds = Math.min(GAME_LENGTH_SECONDS, elapsedGameSeconds + delta);
+  const completedStages = Math.min(
+    WATER_STAGE_COUNT,
+    Math.floor(elapsedGameSeconds / WATER_RISE_INTERVAL_SECONDS),
+  );
+  const targetLevel = INITIAL_WATER_LEVEL + completedStages * WATER_STEP_HEIGHT;
+  waterLevel = Math.min(targetLevel, waterLevel + WATER_RISE_SPEED * delta);
+  renderWater();
 }
 
 function getPlayerSubmersion() {
@@ -414,6 +427,9 @@ function endGame() {
   timerId = null;
   window.cancelAnimationFrame(animationFrameId);
   animationFrameId = null;
+  elapsedGameSeconds = GAME_LENGTH_SECONDS;
+  waterLevel = MAX_WATER_LEVEL;
+  renderWater();
   updateLightPuzzle();
   keys.clear();
   player.classList.remove("is-moving");
