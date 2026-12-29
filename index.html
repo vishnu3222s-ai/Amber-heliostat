@@ -13,7 +13,7 @@
       <header class="game-header">
         <p class="eyebrow">The fossil chamber</p>
         <h1>Amber Cavern</h1>
-        <p class="instructions">Move with A/D or ←/→, jump with W/↑/Space, and rotate mirror 1 with Q/E. Collectors only respond to sunlight.</p>
+        <p class="instructions">Move with A/D or ←/→, jump with W/↑/Space, slide mirror 1 with Z/X or the track, and rotate it with Q/E.</p>
       </header>
 
       <section class="scoreboard" aria-label="Game stats">
@@ -27,7 +27,7 @@
         </div>
       </section>
 
-      <section class="play-area" id="play-area" tabindex="0" aria-label="Amber cavern game area. Move with A and D or the arrow keys. Jump with W, the up arrow, or Space. Rotate mirror 1 with Q and E to reflect light to mirror 2 and the receiver. Collectors only become collectible in sunlight.">
+      <section class="play-area" id="play-area" tabindex="0" aria-label="Amber cavern game area. Move with A and D or the arrow keys. Jump with W, the up arrow, or Space. Slide mirror 1 along its rail with Z and X, rotate it with Q and E, and direct sunlight to the collectors.">
         <div class="cavern-art" aria-hidden="true">
           <span class="stalactite stalactite-one"></span>
           <span class="stalactite stalactite-two"></span>
@@ -44,6 +44,11 @@
         </svg>
         <div class="sun-source" id="sun-source" aria-hidden="true"><span>☀</span></div>
         <div class="receiver" id="receiver" aria-hidden="true"><span>◆</span></div>
+        <div class="mirror-track" id="mirror-track" aria-hidden="true">
+          <span class="track-rail"></span>
+          <span class="track-marker track-marker-start"></span>
+          <span class="track-marker track-marker-end"></span>
+        </div>
         <div class="mirror" id="mirror" aria-hidden="true">
           <span class="mirror-post"></span>
           <span class="mirror-blade" id="mirror-blade"></span>
@@ -75,6 +80,14 @@
         <button class="rotate-button" id="rotate-right" type="button" aria-label="Rotate mirror 1 clockwise" disabled>↷</button>
         <span class="mirror-controls-keys">Q / E</span>
         <span class="mirror-angle" id="mirror-angle" aria-live="polite">0°</span>
+      </div>
+
+      <div class="track-controls" aria-label="Mirror track controls">
+        <span class="mirror-controls-label">Slide mirror 1</span>
+        <button class="rotate-button" id="track-left" type="button" aria-label="Move mirror 1 left along track" disabled>←</button>
+        <input class="track-slider" id="mirror-position" type="range" min="34" max="60" step="1" value="48" aria-label="Slide mirror 1 along its track" disabled>
+        <button class="rotate-button" id="track-right" type="button" aria-label="Move mirror 1 right along track" disabled>→</button>
+        <span class="mirror-controls-keys">Z / X</span>
       </div>
 
       <button class="start-button" id="start-button" type="button">Enter the cavern</button>

@@ -281,6 +281,47 @@ h1 {
   pointer-events: none;
 }
 
+.mirror-track {
+  position: absolute;
+  z-index: 4;
+  top: 52%;
+  left: 34%;
+  width: 26%;
+  height: 16px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.track-rail {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  left: 0;
+  height: 6px;
+  border: 1px solid rgba(245, 188, 107, 0.62);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #332014, #120d0a 70%);
+  box-shadow: 0 0 8px rgba(238, 151, 59, 0.28), inset 0 1px rgba(255, 227, 175, 0.28);
+}
+
+.track-marker {
+  position: absolute;
+  top: 2px;
+  width: 4px;
+  height: 12px;
+  border-radius: 3px;
+  background: #d3934c;
+  box-shadow: 0 0 6px rgba(250, 182, 91, 0.45);
+}
+
+.track-marker-start {
+  left: 0;
+}
+
+.track-marker-end {
+  right: 0;
+}
+
 .mirror-secondary {
   top: 30%;
   left: 68%;
@@ -629,6 +670,34 @@ h1 {
   font-size: 0.82rem;
 }
 
+.track-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  margin-top: 4px;
+  color: #c4a787;
+  font-size: 0.82rem;
+}
+
+.track-slider {
+  width: clamp(100px, 22vw, 170px);
+  margin: 0;
+  accent-color: #efb65e;
+  cursor: pointer;
+}
+
+.track-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.track-slider:focus-visible {
+  outline: 2px solid #ffd184;
+  outline-offset: 3px;
+}
+
 .mirror-controls-label {
   margin-right: 3px;
   font-weight: 600;
@@ -708,6 +777,12 @@ h1 {
 
   .play-area {
     min-height: 260px;
+  }
+
+  .track-controls,
+  .mirror-controls {
+    gap: 6px;
+    font-size: 0.74rem;
   }
 }
 
