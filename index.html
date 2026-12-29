@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A small, friendly target-clicking game.">
+    <title>Star Catcher</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="game">
+      <header class="game-header">
+        <p class="eyebrow">A tiny arcade game</p>
+        <h1>Star Catcher</h1>
+        <p class="instructions">Click the star as many times as you can before time runs out.</p>
+      </header>
+
+      <section class="scoreboard" aria-label="Game stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Time</span>
+          <span class="stat-value"><span id="time">30</span><span class="seconds">s</span></span>
+        </div>
+      </section>
+
+      <section class="play-area" id="play-area" aria-label="Game area">
+        <button class="target" id="target" type="button" aria-label="Catch the star" disabled>★</button>
+        <p class="game-message" id="message" aria-live="polite">Ready when you are!</p>
+      </section>
+
+      <button class="start-button" id="start-button" type="button">Start game</button>
+    </main>
+  </body>
+</html>
