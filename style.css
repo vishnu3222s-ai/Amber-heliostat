@@ -195,6 +195,125 @@ h1 {
   pointer-events: none;
 }
 
+.sun-beams {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 0 5px rgba(255, 190, 86, 0.8));
+}
+
+.beam {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.beam-incoming {
+  stroke: rgba(255, 193, 91, 0.48);
+  stroke-width: 3px;
+}
+
+.beam-reflected {
+  stroke: #ffd47c;
+  stroke-width: 4px;
+}
+
+.sun-source,
+.receiver {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.sun-source {
+  top: 18%;
+  left: 12%;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 235, 177, 0.85);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff5bd 0 12%, #ffcd67 37%, rgba(245, 139, 43, 0.45) 72%, transparent 74%);
+  box-shadow: 0 0 18px 6px rgba(255, 177, 66, 0.46), 0 0 48px 15px rgba(255, 133, 34, 0.19);
+  color: #fff3bd;
+  font-size: 1.35rem;
+  text-shadow: 0 0 8px #fff1a7;
+}
+
+.receiver {
+  top: 37%;
+  left: 84%;
+  width: 48px;
+  height: 48px;
+  border: 2px solid rgba(196, 123, 61, 0.54);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(91, 46, 22, 0.9), rgba(31, 19, 13, 0.96) 68%);
+  box-shadow: inset 0 0 12px rgba(243, 145, 57, 0.12), 0 0 14px rgba(0, 0, 0, 0.3);
+  color: rgba(226, 156, 79, 0.7);
+  font-size: 1.1rem;
+  transition: background 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+
+.receiver.is-lit {
+  border-color: #ffe2a1;
+  background: radial-gradient(circle, #fff4bd 0 8%, #ffbd52 28%, rgba(213, 92, 26, 0.78) 70%);
+  box-shadow: 0 0 15px 7px rgba(255, 175, 55, 0.7), 0 0 44px 18px rgba(244, 115, 24, 0.38);
+  color: #fff6cf;
+}
+
+.mirror {
+  position: absolute;
+  z-index: 5;
+  top: 52%;
+  left: 48%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.mirror-blade {
+  position: absolute;
+  top: -5px;
+  left: -39px;
+  width: 78px;
+  height: 10px;
+  border: 1px solid #fff0c1;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff8da, #f8c46d 42%, #a74b22);
+  box-shadow: 0 0 10px 3px rgba(255, 196, 102, 0.72), 0 2px 6px rgba(0, 0, 0, 0.55);
+  transform: rotate(var(--mirror-angle, 0deg));
+  transition: transform 120ms ease-out;
+}
+
+.mirror-post {
+  position: absolute;
+  top: 3px;
+  left: -4px;
+  width: 8px;
+  height: 23px;
+  border: 1px solid #81502e;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #462b1b, #b6773d, #402416);
+}
+
+.mirror-pivot {
+  position: absolute;
+  z-index: 1;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #fff0c1;
+  border-radius: 50%;
+  background: #e4a957;
+  box-shadow: 0 0 8px rgba(255, 198, 102, 0.72);
+}
+
 .cave-floor {
   position: absolute;
   z-index: 1;
@@ -464,6 +583,7 @@ h1 {
 
 .game-message {
   position: absolute;
+  z-index: 6;
   right: 12px;
   bottom: 10px;
   left: 12px;
@@ -472,6 +592,64 @@ h1 {
   font-size: 0.85rem;
   text-shadow: 0 1px 8px #120a05;
   pointer-events: none;
+}
+
+.mirror-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  color: #c4a787;
+  font-size: 0.82rem;
+}
+
+.mirror-controls-label {
+  margin-right: 3px;
+  font-weight: 600;
+}
+
+.rotate-button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 197, 112, 0.28);
+  border-radius: 50%;
+  background: rgba(20, 13, 9, 0.74);
+  color: #ffd184;
+  cursor: pointer;
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: background 140ms ease, transform 140ms ease;
+}
+
+.rotate-button:not(:disabled):hover {
+  transform: translateY(-1px);
+  background: rgba(121, 67, 29, 0.82);
+}
+
+.rotate-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.rotate-button:focus-visible {
+  outline: 2px solid #ffd184;
+  outline-offset: 3px;
+}
+
+.mirror-controls-keys {
+  color: #91775d;
+  font-size: 0.74rem;
+}
+
+.mirror-angle {
+  min-width: 38px;
+  color: #f0bf74;
+  font-variant-numeric: tabular-nums;
 }
 
 .start-button {
