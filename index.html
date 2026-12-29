@@ -3,17 +3,17 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="A small, friendly target-clicking game.">
-    <title>Star Catcher</title>
+    <meta name="description" content="Explore a glowing amber cavern and collect ancient shards.">
+    <title>Amber Cavern</title>
     <link rel="stylesheet" href="style.css">
     <script src="script.js" defer></script>
   </head>
   <body>
     <main class="game">
       <header class="game-header">
-        <p class="eyebrow">A tiny arcade game</p>
-        <h1>Star Catcher</h1>
-        <p class="instructions">Click the star as many times as you can before time runs out.</p>
+        <p class="eyebrow">The fossil chamber</p>
+        <h1>Amber Cavern</h1>
+        <p class="instructions">Collect the glowing amber shards before the cavern goes dark.</p>
       </header>
 
       <section class="scoreboard" aria-label="Game stats">
@@ -27,12 +27,21 @@
         </div>
       </section>
 
-      <section class="play-area" id="play-area" aria-label="Game area">
-        <button class="target" id="target" type="button" aria-label="Catch the star" disabled>★</button>
-        <p class="game-message" id="message" aria-live="polite">Ready when you are!</p>
+      <section class="play-area" id="play-area" aria-label="Amber cavern game area">
+        <div class="cavern-art" aria-hidden="true">
+          <span class="stalactite stalactite-one"></span>
+          <span class="stalactite stalactite-two"></span>
+          <span class="stalactite stalactite-three"></span>
+          <span class="fossil fossil-one"></span>
+          <span class="fossil fossil-two"></span>
+          <span class="crystal crystal-one"></span>
+          <span class="crystal crystal-two"></span>
+        </div>
+        <button class="target" id="target" type="button" aria-label="Collect an amber shard" disabled>✦</button>
+        <p class="game-message" id="message" aria-live="polite">The cavern is waiting...</p>
       </section>
 
-      <button class="start-button" id="start-button" type="button">Start game</button>
+      <button class="start-button" id="start-button" type="button">Enter the cavern</button>
     </main>
   </body>
 </html>

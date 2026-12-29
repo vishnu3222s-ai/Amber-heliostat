@@ -27,7 +27,7 @@ function endGame() {
   target.disabled = true;
   startButton.disabled = false;
   startButton.textContent = "Play again";
-  message.textContent = `Time's up! You caught ${score} ${score === 1 ? "star" : "stars"}.`;
+  message.textContent = `The light fades. You found ${score} ${score === 1 ? "shard" : "shards"}.`;
 }
 
 function startGame() {
@@ -36,7 +36,7 @@ function startGame() {
   timeLeft = GAME_LENGTH_SECONDS;
   scoreElement.textContent = score;
   timeElement.textContent = timeLeft;
-  message.textContent = "Go! Catch the star!";
+  message.textContent = "The amber is yours. Find it!";
   target.disabled = false;
   startButton.disabled = true;
   moveTarget();
