@@ -126,6 +126,109 @@ function updateCollectorPosition(collector) {
   collector.element.style.bottom = `${FLOOR_HEIGHT + collector.y}px`;
 }
 
+function getResinSurfaceY() {
+  return playArea.clientHeight - FLOOR_HEIGHT - waterLevel;
+}
+
+function resetResin() {
+  resinField.textContent = "";
+  resinDrops.length = 0;
+  nextResinDropAt = RESIN_FIRST_DROP_SECONDS;
+  supportingResinDrop = null;
+}
+
+function spawnResinDrop() {
+  const element = document.createElement("span");
+  const width = 22;
+  const height = 30;
+  const drop = {
+    element,
+    x: Math.random() * Math.max(0, playArea.clientWidth - width),
+    y: -height,
+    velocityY: 0,
+    width,
+    height,
+    state: "falling",
+  };
+
+  element.className = "resin-droplet";
+  element.setAttribute("aria-hidden", "true");
+  element.style.left = `${drop.x}px`;
+  element.style.top = `${drop.y}px`;
+  resinField.appendChild(element);
+  resinDrops.push(drop);
+}
+
+function hardenResinDrop(drop) {
+  drop.state = "hardened";
+  drop.width = 44;
+  drop.height = 17;
+  drop.x = Math.max(0, Math.min(drop.x, playArea.clientWidth - drop.width));
+  drop.y = getResinSurfaceY() - drop.height;
+  drop.element.classList.add("is-hardened");
+  drop.element.style.width = `${drop.width}px`;
+  drop.element.style.height = `${drop.height}px`;
+  drop.element.style.left = `${drop.x}px`;
+  drop.element.style.top = `${drop.y}px`;
+}
+
+function playerSweptIntoResin(previousPlayerX, previousPlayerY, previousDropY, drop) {
+  const playerHeight = player.offsetHeight;
+  const playerTopBefore = playArea.clientHeight - FLOOR_HEIGHT - previousPlayerY - playerHeight;
+  const playerTopNow = playArea.clientHeight - FLOOR_HEIGHT - playerY - playerHeight;
+  const relativeStart = {
+    x: previousPlayerX - drop.x,
+    y: playerTopBefore - previousDropY,
+  };
+  const relativeEnd = {
+    x: playerX - drop.x,
+    y: playerTopNow - drop.y,
+  };
+
+  return segmentIntersectsAabb(relativeStart, relativeEnd, {
+    min: { x: -player.offsetWidth, y: -playerHeight },
+    max: { x: drop.width, y: drop.height },
+  });
+}
+
+function updateResin(delta, previousPlayerX, previousPlayerY) {
+  while (elapsedGameSeconds >= nextResinDropAt && resinDrops.length < MAX_RESIN_DROPS) {
+    spawnResinDrop();
+    nextResinDropAt += RESIN_DROP_INTERVAL_SECONDS;
+  }
+
+  const surfaceY = getResinSurfaceY();
+
+  resinDrops.forEach((drop) => {
+    if (drop.state === "hardened") {
+      drop.y = surfaceY - drop.height;
+      drop.element.style.top = `${drop.y}px`;
+      return;
+    }
+
+    const previousDropY = drop.y;
+    drop.velocityY = Math.min(drop.velocityY + RESIN_GRAVITY * delta, RESIN_MAX_FALL_SPEED);
+    drop.y += drop.velocityY * delta;
+    drop.element.style.top = `${drop.y}px`;
+
+    if (playerSweptIntoResin(previousPlayerX, previousPlayerY, previousDropY, drop)) {
+      const playerCenter = playerX + player.offsetWidth / 2;
+      const dropCenter = drop.x + drop.width / 2;
+      horizontalVelocity += playerCenter < dropCenter ? -180 : 180;
+      verticalVelocity = Math.max(verticalVelocity, 220);
+      isGrounded = false;
+      supportingResinDrop = null;
+      message.textContent = "A resin drop splashes against you, then hardens!";
+      hardenResinDrop(drop);
+      return;
+    }
+
+    if (drop.y + drop.height >= surfaceY) {
+      hardenResinDrop(drop);
+    }
+  });
+}
+
 function resetCollectors() {
   const maxX = Math.max(0, playArea.clientWidth - collectors[0].element.offsetWidth);
   const maxY = Math.max(0, Math.min(96, playArea.clientHeight - FLOOR_HEIGHT - collectors[0].element.offsetHeight));
