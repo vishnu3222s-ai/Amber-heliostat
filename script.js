@@ -424,6 +424,10 @@ function handleKeyDown(event) {
     return;
   }
 
+  if (event.target === mirrorPositionSlider && ["ArrowLeft", "ArrowRight"].includes(event.code)) {
+    return;
+  }
+
   if (event.code === "KeyQ" || event.code === "KeyE") {
     event.preventDefault();
     rotateMirror(event.code === "KeyQ" ? -1 : 1);
