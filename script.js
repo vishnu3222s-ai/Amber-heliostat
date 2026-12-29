@@ -26,6 +26,8 @@ const playArea = document.querySelector("#play-area");
 const player = document.querySelector("#player");
 const risingWater = document.querySelector("#rising-water");
 const waterLevelElement = document.querySelector("#water-level");
+const lowerControls = document.querySelector("#lower-controls");
+const controlWater = document.querySelector("#control-water");
 const message = document.querySelector("#message");
 const startButton = document.querySelector("#start-button");
 const mirror = document.querySelector("#mirror");
@@ -85,6 +87,11 @@ function renderWater() {
   const waterPercent = Math.round(
     (waterLevel - INITIAL_WATER_LEVEL) / (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL) * 100,
   );
+  const controlFloodHeight = (waterLevel - INITIAL_WATER_LEVEL)
+    / (MAX_WATER_LEVEL - INITIAL_WATER_LEVEL)
+    * lowerControls.offsetHeight;
+  controlWater.style.height = `${controlFloodHeight}px`;
+
   if (waterLevelElement.textContent !== `${waterPercent}`) {
     waterLevelElement.textContent = waterPercent;
   }

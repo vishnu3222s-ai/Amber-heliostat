@@ -725,13 +725,20 @@ h1 {
   pointer-events: none;
 }
 
-.mirror-controls {
+.lower-controls {
+  position: relative;
+  overflow: hidden;
+  margin-top: 12px;
+  border-radius: 12px;
+}
+
+.lower-controls .mirror-controls {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   min-height: 44px;
-  margin-top: 12px;
+  margin-top: 0;
   color: #c4a787;
   font-size: 0.82rem;
 }
@@ -745,6 +752,35 @@ h1 {
   margin-top: 4px;
   color: #c4a787;
   font-size: 0.82rem;
+}
+
+.control-water {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0;
+  border-top: 1px solid rgba(173, 255, 232, 0.72);
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(142, 250, 222, 0.24), transparent 58%),
+    linear-gradient(180deg, rgba(44, 161, 168, 0.42), rgba(8, 77, 95, 0.67));
+  box-shadow: 0 -4px 14px rgba(87, 223, 211, 0.22), inset 0 8px 18px rgba(150, 255, 228, 0.1);
+  backdrop-filter: blur(1px) saturate(0.82);
+  pointer-events: none;
+}
+
+.control-water-surface {
+  position: absolute;
+  top: -4px;
+  left: -3%;
+  display: block;
+  width: 106%;
+  height: 8px;
+  border-top: 2px solid rgba(189, 255, 235, 0.84);
+  border-radius: 50%;
+  box-shadow: 0 -2px 8px rgba(122, 245, 220, 0.56);
+  animation: water-ripple 2.8s ease-in-out infinite alternate;
 }
 
 .track-slider {
@@ -846,7 +882,7 @@ h1 {
   }
 
   .track-controls,
-  .mirror-controls {
+  .lower-controls .mirror-controls {
     gap: 6px;
     font-size: 0.74rem;
   }
