@@ -574,6 +574,7 @@ function endGame() {
   elapsedGameSeconds = GAME_LENGTH_SECONDS;
   waterLevel = MAX_WATER_LEVEL;
   renderWater();
+  resinDrops.forEach((drop) => hardenResinDrop(drop));
   updateLightPuzzle();
   keys.clear();
   player.classList.remove("is-moving");
