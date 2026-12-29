@@ -13,7 +13,7 @@
       <header class="game-header">
         <p class="eyebrow">The fossil chamber</p>
         <h1>Amber Cavern</h1>
-        <p class="instructions">Collect the glowing amber shards before the cavern goes dark.</p>
+        <p class="instructions">Explore the fossil chamber. Move with A/D or the arrow keys, and jump with W, ↑, or Space.</p>
       </header>
 
       <section class="scoreboard" aria-label="Game stats">
@@ -27,7 +27,7 @@
         </div>
       </section>
 
-      <section class="play-area" id="play-area" aria-label="Amber cavern game area">
+      <section class="play-area" id="play-area" tabindex="0" aria-label="Amber cavern game area. Move with A and D or the arrow keys. Jump with W, the up arrow, or Space.">
         <div class="cavern-art" aria-hidden="true">
           <span class="stalactite stalactite-one"></span>
           <span class="stalactite stalactite-two"></span>
@@ -37,7 +37,16 @@
           <span class="crystal crystal-one"></span>
           <span class="crystal crystal-two"></span>
         </div>
-        <button class="target" id="target" type="button" aria-label="Collect an amber shard" disabled>✦</button>
+        <div class="cave-floor" aria-hidden="true"></div>
+        <div class="player" id="player" role="img" aria-label="Cavern explorer">
+          <span class="player-backpack"></span>
+          <span class="player-head"></span>
+          <span class="player-torso"></span>
+          <span class="player-arm"></span>
+          <span class="player-leg player-leg-left"></span>
+          <span class="player-leg player-leg-right"></span>
+        </div>
+        <span class="target" id="target" aria-hidden="true">✦</span>
         <p class="game-message" id="message" aria-live="polite">The cavern is waiting...</p>
       </section>
 

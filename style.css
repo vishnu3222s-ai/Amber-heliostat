@@ -195,6 +195,21 @@ h1 {
   pointer-events: none;
 }
 
+.cave-floor {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 28px;
+  border-top: 1px solid rgba(255, 186, 83, 0.26);
+  background:
+    radial-gradient(ellipse at 50% 0, rgba(237, 129, 36, 0.2), transparent 60%),
+    repeating-linear-gradient(165deg, transparent 0 25px, rgba(112, 62, 31, 0.17) 26px 28px),
+    linear-gradient(180deg, #392113, #1a100b);
+  box-shadow: 0 -7px 20px rgba(235, 119, 31, 0.12);
+}
+
 .stalactite {
   position: absolute;
   top: -1px;
@@ -286,22 +301,19 @@ h1 {
   height: 26px;
 }
 
-.target,
 .game-message {
   z-index: 2;
 }
 
 .target {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  z-index: 2;
+  bottom: 28px;
+  left: 70%;
   display: grid;
-  width: 58px;
-  height: 58px;
+  width: 34px;
+  height: 34px;
   place-items: center;
-  padding: 0;
-  transform: translate(-50%, -50%);
-  border: 0;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 28%, #fff4bb, #ffbd52 48%, #dd7022 100%);
   box-shadow:
@@ -309,25 +321,142 @@ h1 {
     0 0 34px 12px rgba(244, 115, 24, 0.28),
     inset 0 2px 4px rgba(255, 255, 235, 0.72);
   color: #fff8df;
-  cursor: pointer;
-  font-size: 2rem;
+  font-size: 1.45rem;
   text-shadow: 0 1px 4px rgba(138, 62, 16, 0.55);
-  transition: left 140ms ease, top 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+  animation: shard-glow 1.8s ease-in-out infinite alternate;
 }
 
-.target:not(:disabled):hover {
-  transform: translate(-50%, -50%) scale(1.12) rotate(8deg);
-  box-shadow:
-    0 0 18px 7px rgba(255, 175, 55, 0.56),
-    0 0 46px 16px rgba(244, 115, 24, 0.38),
-    inset 0 2px 4px rgba(255, 255, 235, 0.72);
+.player {
+  position: absolute;
+  z-index: 3;
+  bottom: 28px;
+  left: 28px;
+  width: 42px;
+  height: 64px;
+  transform-origin: center bottom;
+  pointer-events: none;
 }
 
-.target:disabled {
-  cursor: default;
+.player.is-facing-left {
+  transform: scaleX(-1);
 }
 
-.target:focus-visible,
+.player-head,
+.player-torso,
+.player-backpack,
+.player-arm,
+.player-leg {
+  position: absolute;
+  display: block;
+}
+
+.player-head {
+  z-index: 2;
+  top: 3px;
+  left: 10px;
+  width: 24px;
+  height: 22px;
+  border: 2px solid #6b351b;
+  border-radius: 46% 46% 42% 42%;
+  background: linear-gradient(135deg, #fff0c1, #d98b4b);
+  box-shadow: 0 0 12px rgba(255, 180, 85, 0.28);
+}
+
+.player-head::before {
+  position: absolute;
+  top: 7px;
+  right: 1px;
+  left: 1px;
+  height: 7px;
+  border-radius: 5px;
+  background: #59351f;
+  content: "";
+}
+
+.player-head::after {
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 26px;
+  height: 8px;
+  border: 2px solid #64371b;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(90deg, #f8c46d, #b95d29);
+  content: "";
+}
+
+.player-backpack {
+  top: 27px;
+  left: 5px;
+  width: 12px;
+  height: 21px;
+  border: 2px solid #4f321e;
+  border-radius: 5px 3px 4px 5px;
+  background: linear-gradient(90deg, #bd642d, #793c22);
+}
+
+.player-torso {
+  top: 25px;
+  left: 13px;
+  width: 19px;
+  height: 24px;
+  border: 2px solid #58351f;
+  border-radius: 7px 7px 5px 5px;
+  background: linear-gradient(100deg, #e0a34f 0 34%, #70442a 35% 44%, #bd7338 45%);
+}
+
+.player-arm {
+  top: 28px;
+  left: 29px;
+  width: 8px;
+  height: 20px;
+  border: 2px solid #59371f;
+  border-radius: 5px;
+  background: #d29148;
+  transform: rotate(-12deg);
+}
+
+.player-leg {
+  top: 45px;
+  width: 10px;
+  height: 17px;
+  border: 2px solid #51311e;
+  border-radius: 3px 3px 5px 5px;
+  background: #59402e;
+}
+
+.player-leg-left {
+  left: 13px;
+}
+
+.player-leg-right {
+  left: 24px;
+}
+
+.player.is-moving .player-leg-left {
+  animation: explorer-step 180ms ease-in-out infinite alternate;
+}
+
+.player.is-moving .player-leg-right {
+  animation: explorer-step 180ms ease-in-out infinite alternate-reverse;
+}
+
+@keyframes explorer-step {
+  to {
+    transform: translateY(-3px) rotate(9deg);
+  }
+}
+
+@keyframes shard-glow {
+  to {
+    filter: brightness(1.28);
+    box-shadow:
+      0 0 18px 7px rgba(255, 175, 55, 0.56),
+      0 0 46px 16px rgba(244, 115, 24, 0.38),
+      inset 0 2px 4px rgba(255, 255, 235, 0.72);
+  }
+}
+
 .start-button:focus-visible {
   outline: 3px solid #ffd184;
   outline-offset: 4px;
