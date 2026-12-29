@@ -229,6 +229,31 @@ function updateResin(delta, previousPlayerX, previousPlayerY) {
   });
 }
 
+function resolveResinLandings(previousPlayerY) {
+  if (isGrounded || verticalVelocity > 0) {
+    return;
+  }
+
+  for (const drop of resinDrops) {
+    if (drop.state !== "hardened") {
+      continue;
+    }
+
+    const platformHeight = waterLevel + drop.height;
+    const overlapsHorizontally = playerX < drop.x + drop.width
+      && playerX + player.offsetWidth > drop.x;
+
+    if (overlapsHorizontally && previousPlayerY >= platformHeight && playerY <= platformHeight) {
+      playerY = platformHeight;
+      verticalVelocity = 0;
+      horizontalVelocity *= 0.82;
+      isGrounded = true;
+      supportingResinDrop = drop;
+      return;
+    }
+  }
+}
+
 function resetCollectors() {
   const maxX = Math.max(0, playArea.clientWidth - collectors[0].element.offsetWidth);
   const maxY = Math.max(0, Math.min(96, playArea.clientHeight - FLOOR_HEIGHT - collectors[0].element.offsetHeight));
