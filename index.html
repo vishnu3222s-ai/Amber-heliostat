@@ -13,7 +13,7 @@
       <header class="game-header">
         <p class="eyebrow">The fossil chamber</p>
         <h1>Amber Cavern</h1>
-        <p class="instructions">Move with A/D or ←/→, jump with W, ↑, or Space, and rotate the mirror with Q/E.</p>
+        <p class="instructions">Move with A/D or ←/→, jump with W, ↑, or Space, and rotate mirror 1 with Q/E to bounce light to mirror 2.</p>
       </header>
 
       <section class="scoreboard" aria-label="Game stats">
@@ -27,7 +27,7 @@
         </div>
       </section>
 
-      <section class="play-area" id="play-area" tabindex="0" aria-label="Amber cavern game area. Move with A and D or the arrow keys. Jump with W, the up arrow, or Space. Rotate the sun mirror with Q and E.">
+      <section class="play-area" id="play-area" tabindex="0" aria-label="Amber cavern game area. Move with A and D or the arrow keys. Jump with W, the up arrow, or Space. Rotate mirror 1 with Q and E to reflect light to mirror 2 and the receiver.">
         <div class="cavern-art" aria-hidden="true">
           <span class="stalactite stalactite-one"></span>
           <span class="stalactite stalactite-two"></span>
@@ -40,12 +40,18 @@
         <svg class="sun-beams" id="sun-beams" aria-hidden="true">
           <line class="beam beam-incoming" id="beam-incoming"></line>
           <line class="beam beam-reflected" id="beam-reflected"></line>
+          <line class="beam beam-second-reflection" id="beam-second-reflection"></line>
         </svg>
         <div class="sun-source" id="sun-source" aria-hidden="true"><span>☀</span></div>
         <div class="receiver" id="receiver" aria-hidden="true"><span>◆</span></div>
         <div class="mirror" id="mirror" aria-hidden="true">
           <span class="mirror-post"></span>
           <span class="mirror-blade" id="mirror-blade"></span>
+          <span class="mirror-pivot"></span>
+        </div>
+        <div class="mirror mirror-secondary" id="mirror-secondary" aria-hidden="true">
+          <span class="mirror-post"></span>
+          <span class="mirror-blade" id="secondary-mirror-blade"></span>
           <span class="mirror-pivot"></span>
         </div>
         <div class="cave-floor" aria-hidden="true"></div>
@@ -62,9 +68,9 @@
       </section>
 
       <div class="mirror-controls" aria-label="Sun mirror controls">
-        <span class="mirror-controls-label">Rotate mirror</span>
-        <button class="rotate-button" id="rotate-left" type="button" aria-label="Rotate mirror counterclockwise" disabled>↶</button>
-        <button class="rotate-button" id="rotate-right" type="button" aria-label="Rotate mirror clockwise" disabled>↷</button>
+        <span class="mirror-controls-label">Rotate mirror 1</span>
+        <button class="rotate-button" id="rotate-left" type="button" aria-label="Rotate mirror 1 counterclockwise" disabled>↶</button>
+        <button class="rotate-button" id="rotate-right" type="button" aria-label="Rotate mirror 1 clockwise" disabled>↷</button>
         <span class="mirror-controls-keys">Q / E</span>
         <span class="mirror-angle" id="mirror-angle" aria-live="polite">0°</span>
       </div>
