@@ -109,7 +109,7 @@ function updateCollectors(delta) {
 
     score += 1;
     scoreElement.textContent = score;
-    message.textContent = `Sunlit collector caught! ${score} ${score === 1 ? "shard" : "shards"} found.`;
+    message.textContent = `Sunlit collector caught! Score: ${score}.`;
     collector.x = playerX < playArea.clientWidth / 2 ? maxX : 0;
     collector.y = Math.random() * maxY;
     updateCollectorPosition(collector);
