@@ -675,12 +675,12 @@ function updateGame(timestamp) {
     }
   }
 
+  updateCollectors(delta, previousPlayerX, previousPlayerY);
   updateResin(delta, previousPlayerX, previousPlayerY);
   resolveResinLandings(previousPlayerY);
   player.classList.toggle("is-in-water", getPlayerSubmersion() > 0.12);
   player.classList.toggle("is-moving", Math.abs(horizontalVelocity) > 12 && isGrounded);
   updatePlayer();
-  updateCollectors(delta, previousPlayerX, previousPlayerY);
 
   animationFrameId = window.requestAnimationFrame(updateGame);
 }
