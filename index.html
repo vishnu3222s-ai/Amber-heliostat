@@ -13,7 +13,7 @@
       <header class="game-header">
         <p class="eyebrow">The fossil chamber</p>
         <h1>Amber Cavern</h1>
-        <p class="instructions">Move with A/D or ←/→, jump with W, ↑, or Space, and rotate mirror 1 with Q/E to bounce light to mirror 2.</p>
+        <p class="instructions">Move with A/D or ←/→, jump with W/↑/Space, and rotate mirror 1 with Q/E. Collectors only respond to sunlight.</p>
       </header>
 
       <section class="scoreboard" aria-label="Game stats">
@@ -63,8 +63,10 @@
           <span class="player-leg player-leg-left"></span>
           <span class="player-leg player-leg-right"></span>
         </div>
-        <span class="target" id="target" aria-hidden="true">✦</span>
-        <p class="game-message" id="message" aria-live="polite">The cavern is waiting...</p>
+        <span class="collector" id="collector-one" aria-hidden="true">✦</span>
+        <span class="collector" id="collector-two" aria-hidden="true">✦</span>
+        <span class="collector" id="collector-three" aria-hidden="true">✦</span>
+        <p class="game-message" id="message" aria-live="polite">Align the mirrors to awaken the sun collectors.</p>
       </section>
 
       <div class="mirror-controls" aria-label="Sun mirror controls">

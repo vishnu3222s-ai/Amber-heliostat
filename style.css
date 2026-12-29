@@ -438,25 +438,35 @@ h1 {
   z-index: 2;
 }
 
-.target {
+.collector {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   bottom: 28px;
   left: 70%;
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   place-items: center;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 28%, #fff4bb, #ffbd52 48%, #dd7022 100%);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 235, 0.42);
+  color: #d29a51;
+  font-size: 1.3rem;
+  opacity: 0.35;
+  filter: saturate(0.45);
+  text-shadow: 0 1px 4px rgba(138, 62, 16, 0.55);
+  transition: opacity 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+}
+
+.collector.is-sunlit {
+  color: #fff8df;
+  opacity: 1;
+  filter: saturate(1);
   box-shadow:
     0 0 12px 4px rgba(255, 175, 55, 0.48),
     0 0 34px 12px rgba(244, 115, 24, 0.28),
     inset 0 2px 4px rgba(255, 255, 235, 0.72);
-  color: #fff8df;
-  font-size: 1.45rem;
-  text-shadow: 0 1px 4px rgba(138, 62, 16, 0.55);
-  animation: shard-glow 1.8s ease-in-out infinite alternate;
+  animation: collector-glow 1.8s ease-in-out infinite alternate;
 }
 
 .player {
@@ -580,7 +590,7 @@ h1 {
   }
 }
 
-@keyframes shard-glow {
+@keyframes collector-glow {
   to {
     filter: brightness(1.28);
     box-shadow:
