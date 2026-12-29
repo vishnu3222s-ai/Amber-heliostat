@@ -1,8 +1,12 @@
 const GAME_LENGTH_SECONDS = 30;
 const FLOOR_HEIGHT = 28;
-const PLAYER_SPEED = 230;
+const PLAYER_ACCELERATION = 1450;
+const PLAYER_MAX_SPEED = 240;
+const GROUND_FRICTION = 1900;
+const AIR_DRAG = 180;
+const AIR_CONTROL = 0.62;
 const JUMP_SPEED = 610;
-const GRAVITY = 1500;
+const GRAVITY = 1650;
 
 const scoreElement = document.querySelector("#score");
 const timeElement = document.querySelector("#time");
@@ -43,7 +47,9 @@ let animationFrameId = null;
 let lastFrameTime = 0;
 let playerX = 28;
 let playerY = 0;
+let horizontalVelocity = 0;
 let verticalVelocity = 0;
+let isGrounded = true;
 let mirrorAngle = 0;
 let mirrorPosition = TRACK_HOME_POSITION;
 let mirrorSolved = false;
@@ -77,12 +83,63 @@ function resetCollectors() {
   });
 }
 
-function updateCollectors(delta) {
+function segmentIntersectsAabb(start, end, bounds) {
+  let entryTime = 0;
+  let exitTime = 1;
+
+  for (const axis of ["x", "y"]) {
+    const movement = end[axis] - start[axis];
+
+    if (movement === 0) {
+      if (start[axis] < bounds.min[axis] || start[axis] > bounds.max[axis]) {
+        return false;
+      }
+
+      continue;
+    }
+
+    const firstTime = (bounds.min[axis] - start[axis]) / movement;
+    const secondTime = (bounds.max[axis] - start[axis]) / movement;
+    entryTime = Math.max(entryTime, Math.min(firstTime, secondTime));
+    exitTime = Math.min(exitTime, Math.max(firstTime, secondTime));
+
+    if (entryTime > exitTime) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function playerSweptIntoCollector(previousPlayerX, previousPlayerY, previousCollectorX, previousCollectorY, collector) {
+  const playerHeight = player.offsetHeight;
+  const playerTopBefore = playArea.clientHeight - FLOOR_HEIGHT - previousPlayerY - playerHeight;
+  const playerTopNow = playArea.clientHeight - FLOOR_HEIGHT - playerY - playerHeight;
+  const collectorTopBefore = playArea.clientHeight - FLOOR_HEIGHT - previousCollectorY - collector.element.offsetHeight;
+  const collectorTopNow = playArea.clientHeight - FLOOR_HEIGHT - collector.y - collector.element.offsetHeight;
+  const relativeStart = {
+    x: previousPlayerX - previousCollectorX,
+    y: playerTopBefore - collectorTopBefore,
+  };
+  const relativeEnd = {
+    x: playerX - collector.x,
+    y: playerTopNow - collectorTopNow,
+  };
+
+  return segmentIntersectsAabb(relativeStart, relativeEnd, {
+    min: { x: -player.offsetWidth, y: -playerHeight },
+    max: { x: collector.element.offsetWidth, y: collector.element.offsetHeight },
+  });
+}
+
+function updateCollectors(delta, previousPlayerX, previousPlayerY) {
   const sunlightIsActive = receiver.classList.contains("is-lit");
   const maxY = Math.max(0, Math.min(96, playArea.clientHeight - FLOOR_HEIGHT - collectors[0].element.offsetHeight));
   let touchingWithoutSunlight = false;
 
   collectors.forEach((collector) => {
+    const previousCollectorX = collector.x;
+    const previousCollectorY = collector.y;
     const maxX = Math.max(0, playArea.clientWidth - collector.element.offsetWidth);
     collector.x += collector.velocityX * delta;
     collector.y += collector.velocityY * delta;
@@ -100,13 +157,15 @@ function updateCollectors(delta) {
     collector.element.classList.toggle("is-sunlit", sunlightIsActive);
     updateCollectorPosition(collector);
 
-    const collectorBottom = FLOOR_HEIGHT + collector.y;
-    const horizontalOverlap = playerX < collector.x + collector.element.offsetWidth
-      && playerX + player.offsetWidth > collector.x;
-    const verticalOverlap = FLOOR_HEIGHT + playerY < collectorBottom + collector.element.offsetHeight
-      && FLOOR_HEIGHT + playerY + player.offsetHeight > collectorBottom;
+    const touched = playerSweptIntoCollector(
+      previousPlayerX,
+      previousPlayerY,
+      previousCollectorX,
+      previousCollectorY,
+      collector,
+    );
 
-    if (!horizontalOverlap || !verticalOverlap) {
+    if (!touched) {
       return;
     }
 
@@ -351,28 +410,57 @@ function updateGame(timestamp) {
   const movingLeft = keys.has("ArrowLeft") || keys.has("KeyA");
   const movingRight = keys.has("ArrowRight") || keys.has("KeyD");
   const direction = Number(movingRight) - Number(movingLeft);
+  const previousPlayerX = playerX;
+  const previousPlayerY = playerY;
 
   if (direction !== 0) {
-    playerX += direction * PLAYER_SPEED * delta;
-    playerX = Math.max(0, Math.min(playerX, playArea.clientWidth - player.offsetWidth));
-    player.classList.toggle("is-facing-left", direction < 0);
+    horizontalVelocity += direction * PLAYER_ACCELERATION * delta * (isGrounded ? 1 : AIR_CONTROL);
+  } else {
+    const friction = isGrounded ? GROUND_FRICTION : AIR_DRAG;
+    horizontalVelocity -= Math.sign(horizontalVelocity) * Math.min(
+      Math.abs(horizontalVelocity),
+      friction * delta,
+    );
   }
 
-  player.classList.toggle("is-moving", direction !== 0 && playerY === 0);
+  horizontalVelocity = Math.max(-PLAYER_MAX_SPEED, Math.min(horizontalVelocity, PLAYER_MAX_SPEED));
+  playerX += horizontalVelocity * delta;
 
-  if (playerY > 0 || verticalVelocity > 0) {
+  if (playerX < 0) {
+    playerX = 0;
+    horizontalVelocity = Math.max(0, horizontalVelocity);
+  } else if (playerX > playArea.clientWidth - player.offsetWidth) {
+    playerX = playArea.clientWidth - player.offsetWidth;
+    horizontalVelocity = Math.min(0, horizontalVelocity);
+  }
+
+  if (direction !== 0) {
+    player.classList.toggle("is-facing-left", direction < 0);
+  } else if (Math.abs(horizontalVelocity) > 1) {
+    player.classList.toggle("is-facing-left", horizontalVelocity < 0);
+  }
+
+  if (!isGrounded) {
     playerY += verticalVelocity * delta;
     verticalVelocity -= GRAVITY * delta;
 
     if (playerY <= 0) {
       playerY = 0;
       verticalVelocity = 0;
+      isGrounded = true;
+    } else {
+      const ceilingY = Math.max(0, playArea.clientHeight - FLOOR_HEIGHT - player.offsetHeight);
+      if (playerY >= ceilingY) {
+        playerY = ceilingY;
+        verticalVelocity = Math.min(0, verticalVelocity);
+      }
     }
   }
 
+  player.classList.toggle("is-moving", Math.abs(horizontalVelocity) > 12 && isGrounded);
   updatePlayer();
 
-  updateCollectors(delta);
+  updateCollectors(delta, previousPlayerX, previousPlayerY);
 
   animationFrameId = window.requestAnimationFrame(updateGame);
 }
@@ -384,7 +472,9 @@ function startGame() {
   timeLeft = GAME_LENGTH_SECONDS;
   playerX = 28;
   playerY = 0;
+  horizontalVelocity = 0;
   verticalVelocity = 0;
+  isGrounded = true;
   lastFrameTime = 0;
   scoreElement.textContent = score;
   timeElement.textContent = timeLeft;
@@ -453,8 +543,9 @@ function handleKeyDown(event) {
     keys.add(event.code);
   }
 
-  if (jumpKey && !event.repeat && playerY === 0) {
+  if (jumpKey && !event.repeat && isGrounded) {
     verticalVelocity = JUMP_SPEED;
+    isGrounded = false;
   }
 }
 
