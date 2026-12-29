@@ -12,10 +12,12 @@ const target = document.querySelector("#target");
 const message = document.querySelector("#message");
 const startButton = document.querySelector("#start-button");
 const mirror = document.querySelector("#mirror");
+const secondaryMirror = document.querySelector("#mirror-secondary");
 const mirrorAngleLabel = document.querySelector("#mirror-angle");
 const receiver = document.querySelector("#receiver");
 const incomingBeam = document.querySelector("#beam-incoming");
 const reflectedBeam = document.querySelector("#beam-reflected");
+const secondReflectionBeam = document.querySelector("#beam-second-reflection");
 const rotateLeftButton = document.querySelector("#rotate-left");
 const rotateRightButton = document.querySelector("#rotate-right");
 
@@ -52,79 +54,168 @@ function updatePlayer() {
   player.style.bottom = `${FLOOR_HEIGHT + playerY}px`;
 }
 
-function getIdealMirrorAngle() {
+function getIdealMirrorAngles() {
   const width = playArea.clientWidth;
   const height = playArea.clientHeight;
   const sourceX = width * 0.12;
   const sourceY = height * 0.18;
-  const mirrorX = width * 0.48;
-  const mirrorY = height * 0.52;
+  const firstMirrorX = width * 0.48;
+  const firstMirrorY = height * 0.52;
+  const secondMirrorX = width * 0.68;
+  const secondMirrorY = height * 0.30;
   const receiverX = width * 0.84;
-  const receiverY = height * 0.37;
-  const incomingAngle = Math.atan2(mirrorY - sourceY, mirrorX - sourceX);
-  const outgoingAngle = Math.atan2(receiverY - mirrorY, receiverX - mirrorX);
+  const receiverY = height * 0.58;
+  const incomingAngle = Math.atan2(firstMirrorY - sourceY, firstMirrorX - sourceX);
+  const firstReflectionAngle = Math.atan2(secondMirrorY - firstMirrorY, secondMirrorX - firstMirrorX);
+  const secondReflectionAngle = Math.atan2(receiverY - secondMirrorY, receiverX - secondMirrorX);
 
-  return (incomingAngle + outgoingAngle) * 90 / Math.PI;
+  return {
+    primary: (incomingAngle + firstReflectionAngle) * 90 / Math.PI,
+    secondary: (firstReflectionAngle + secondReflectionAngle) * 90 / Math.PI,
+  };
+}
+
+function getRayBoundaryPoint(start, direction, width, height) {
+  const distances = [];
+
+  if (direction.x > 0) {
+    distances.push((width - start.x) / direction.x);
+  } else if (direction.x < 0) {
+    distances.push(-start.x / direction.x);
+  }
+
+  if (direction.y > 0) {
+    distances.push((height - start.y) / direction.y);
+  } else if (direction.y < 0) {
+    distances.push(-start.y / direction.y);
+  }
+
+  const distance = Math.min(...distances);
+  return {
+    x: start.x + direction.x * distance,
+    y: start.y + direction.y * distance,
+  };
+}
+
+function getRaySegmentIntersection(start, direction, segmentStart, segmentEnd) {
+  const segment = {
+    x: segmentEnd.x - segmentStart.x,
+    y: segmentEnd.y - segmentStart.y,
+  };
+  const offset = {
+    x: segmentStart.x - start.x,
+    y: segmentStart.y - start.y,
+  };
+  const denominator = direction.x * segment.y - direction.y * segment.x;
+
+  if (Math.abs(denominator) < 0.000001) {
+    return null;
+  }
+
+  const distance = (offset.x * segment.y - offset.y * segment.x) / denominator;
+  const segmentPosition = (offset.x * direction.y - offset.y * direction.x) / denominator;
+
+  if (distance <= 0 || segmentPosition < 0 || segmentPosition > 1) {
+    return null;
+  }
+
+  return {
+    x: start.x + direction.x * distance,
+    y: start.y + direction.y * distance,
+  };
+}
+
+function setBeam(line, start, end) {
+  line.setAttribute("x1", start.x);
+  line.setAttribute("y1", start.y);
+  line.setAttribute("x2", end.x);
+  line.setAttribute("y2", end.y);
 }
 
 function updateLightPuzzle() {
   const width = playArea.clientWidth;
   const height = playArea.clientHeight;
-  const sourceX = width * 0.12;
-  const sourceY = height * 0.18;
-  const mirrorX = width * 0.48;
-  const mirrorY = height * 0.52;
-  const receiverX = width * 0.84;
-  const receiverY = height * 0.37;
-  const incomingAngle = Math.atan2(mirrorY - sourceY, mirrorX - sourceX);
-  const reflectedAngle = 2 * mirrorAngle * Math.PI / 180 - incomingAngle;
-  const directionX = Math.cos(reflectedAngle);
-  const directionY = Math.sin(reflectedAngle);
-  const distancesToEdges = [];
+  const source = { x: width * 0.12, y: height * 0.18 };
+  const firstMirror = { x: width * 0.48, y: height * 0.52 };
+  const secondMirror = { x: width * 0.68, y: height * 0.30 };
+  const receiverCenter = { x: width * 0.84, y: height * 0.58 };
+  const angles = getIdealMirrorAngles();
+  const incomingAngle = Math.atan2(firstMirror.y - source.y, firstMirror.x - source.x);
+  const firstReflectedAngle = 2 * mirrorAngle * Math.PI / 180 - incomingAngle;
+  const firstDirection = {
+    x: Math.cos(firstReflectedAngle),
+    y: Math.sin(firstReflectedAngle),
+  };
+  const secondaryMirrorAngle = angles.secondary * Math.PI / 180;
+  const secondaryHalfLength = 39;
+  const secondaryMirrorStart = {
+    x: secondMirror.x - Math.cos(secondaryMirrorAngle) * secondaryHalfLength,
+    y: secondMirror.y - Math.sin(secondaryMirrorAngle) * secondaryHalfLength,
+  };
+  const secondaryMirrorEnd = {
+    x: secondMirror.x + Math.cos(secondaryMirrorAngle) * secondaryHalfLength,
+    y: secondMirror.y + Math.sin(secondaryMirrorAngle) * secondaryHalfLength,
+  };
+  const secondMirrorHit = getRaySegmentIntersection(
+    firstMirror,
+    firstDirection,
+    secondaryMirrorStart,
+    secondaryMirrorEnd,
+  );
+  const firstBeamEnd = secondMirrorHit
+    || getRayBoundaryPoint(firstMirror, firstDirection, width, height);
 
-  if (directionX > 0) {
-    distancesToEdges.push((width - mirrorX) / directionX);
-  } else if (directionX < 0) {
-    distancesToEdges.push(-mirrorX / directionX);
-  }
-
-  if (directionY > 0) {
-    distancesToEdges.push((height - mirrorY) / directionY);
-  } else if (directionY < 0) {
-    distancesToEdges.push(-mirrorY / directionY);
-  }
-
-  const receiverOffsetX = receiverX - mirrorX;
-  const receiverOffsetY = receiverY - mirrorY;
-  const distanceToReceiver = receiverOffsetX * directionX + receiverOffsetY * directionY;
-  const distanceFromRay = Math.abs(receiverOffsetX * directionY - receiverOffsetY * directionX);
-  const receiverIsHit = isGameRunning()
-    && distanceToReceiver > 0
-    && distanceFromRay <= 24;
-  const rayLength = receiverIsHit
-    ? distanceToReceiver
-    : Math.min(...distancesToEdges);
-  const beamEndX = mirrorX + directionX * rayLength;
-  const beamEndY = mirrorY + directionY * rayLength;
-
-  incomingBeam.setAttribute("x1", sourceX);
-  incomingBeam.setAttribute("y1", sourceY);
-  incomingBeam.setAttribute("x2", mirrorX);
-  incomingBeam.setAttribute("y2", mirrorY);
-  reflectedBeam.setAttribute("x1", mirrorX);
-  reflectedBeam.setAttribute("y1", mirrorY);
-  reflectedBeam.setAttribute("x2", beamEndX);
-  reflectedBeam.setAttribute("y2", beamEndY);
+  setBeam(incomingBeam, source, firstMirror);
+  setBeam(reflectedBeam, firstMirror, firstBeamEnd);
+  reflectedBeam.style.opacity = secondMirrorHit ? "1" : "0.68";
+  secondReflectionBeam.style.opacity = secondMirrorHit ? "1" : "0";
   document.querySelector("#sun-beams").setAttribute("viewBox", `0 0 ${width} ${height}`);
   mirror.style.setProperty("--mirror-angle", `${mirrorAngle}deg`);
+  secondaryMirror.style.setProperty("--mirror-angle", `${angles.secondary}deg`);
   mirrorAngleLabel.textContent = `${Math.round(mirrorAngle)}°`;
+  secondaryMirror.classList.toggle("is-active", isGameRunning() && secondMirrorHit !== null);
+
+  let receiverIsHit = false;
+
+  if (secondMirrorHit) {
+    const secondIncomingAngle = Math.atan2(
+      firstDirection.y,
+      firstDirection.x,
+    );
+    const secondReflectedAngle = 2 * secondaryMirrorAngle - secondIncomingAngle;
+    const secondDirection = {
+      x: Math.cos(secondReflectedAngle),
+      y: Math.sin(secondReflectedAngle),
+    };
+    const receiverOffset = {
+      x: receiverCenter.x - secondMirrorHit.x,
+      y: receiverCenter.y - secondMirrorHit.y,
+    };
+    const distanceToReceiver = receiverOffset.x * secondDirection.x
+      + receiverOffset.y * secondDirection.y;
+    const distanceFromRay = Math.abs(
+      receiverOffset.x * secondDirection.y - receiverOffset.y * secondDirection.x,
+    );
+
+    receiverIsHit = isGameRunning()
+      && distanceToReceiver > 0
+      && distanceFromRay <= 24;
+    const secondBeamEnd = receiverIsHit
+      ? receiverCenter
+      : getRayBoundaryPoint(secondMirrorHit, secondDirection, width, height);
+
+    setBeam(secondReflectionBeam, secondMirrorHit, secondBeamEnd);
+  } else {
+    setBeam(secondReflectionBeam, secondMirror, secondMirror);
+  }
+
   receiver.classList.toggle("is-lit", receiverIsHit);
 
   if (receiverIsHit && !mirrorSolved) {
     mirrorSolved = true;
     score += 5;
     scoreElement.textContent = score;
-    message.textContent = "Sunbeam aligned! The fossil seal opens: +5 points.";
+    message.textContent = "Beam reflected between both mirrors! Receiver lit: +5 points.";
   }
 }
 
@@ -224,7 +315,7 @@ function startGame() {
   updatePlayer();
   placeShard();
   mirrorSolved = false;
-  mirrorAngle = getIdealMirrorAngle() - 30;
+  mirrorAngle = getIdealMirrorAngles().primary - 30;
   updateLightPuzzle();
   playArea.focus();
 
