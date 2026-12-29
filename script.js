@@ -1,4 +1,4 @@
-const GAME_LENGTH_SECONDS = 30;
+const GAME_LENGTH_SECONDS = 60;
 const FLOOR_HEIGHT = 28;
 const INITIAL_WATER_LEVEL = 2;
 const MAX_WATER_LEVEL = 96;
@@ -19,9 +19,9 @@ const WATER_HORIZONTAL_DRAG = 2.4;
 const WATER_VERTICAL_DRAG = 2.1;
 const SWIM_STROKE_SPEED = 270;
 const MAX_FALL_SPEED = 620;
-const RESIN_FIRST_DROP_SECONDS = 1.5;
-const RESIN_DROP_INTERVAL_SECONDS = 4.5;
-const MAX_RESIN_DROPS = 6;
+const RESIN_FIRST_DROP_SECONDS = 18;
+const RESIN_DROP_INTERVAL_SECONDS = 15;
+const MAX_RESIN_DROPS = 3;
 const RESIN_GRAVITY = 780;
 const RESIN_MAX_FALL_SPEED = 420;
 
@@ -59,6 +59,7 @@ const collectors = Array.from(document.querySelectorAll(".collector"), (element)
   velocityY: 0,
 }));
 const MIRROR_STEP_DEGREES = 5;
+const LEVEL_ONE_TARGET_SCORE = 6;
 const TRACK_MIN_POSITION = 0.34;
 const TRACK_MAX_POSITION = 0.60;
 const TRACK_STEP = 0.01;
@@ -372,6 +373,7 @@ function updateCollectors(delta, previousPlayerX, previousPlayerY) {
   }
 
   collectorContact = touchingWithoutSunlight;
+  return score >= LEVEL_ONE_TARGET_SCORE;
 }
 
 function getIdealMirrorAngles() {
@@ -540,7 +542,7 @@ function updateLightPuzzle() {
     mirrorSolved = true;
     score += 5;
     scoreElement.textContent = score;
-    message.textContent = "Beam reflected between both mirrors! Receiver lit: +5 points.";
+    message.textContent = "Step 1 complete! Touch one glowing collector to finish Level 1.";
   }
 }
 
@@ -566,26 +568,32 @@ function moveMirrorAlongTrack(direction) {
   updateLightPuzzle();
 }
 
-function endGame() {
+function endGame(levelCompleted = false) {
   window.clearInterval(timerId);
   timerId = null;
   window.cancelAnimationFrame(animationFrameId);
   animationFrameId = null;
-  elapsedGameSeconds = GAME_LENGTH_SECONDS;
-  waterLevel = MAX_WATER_LEVEL;
-  renderWater();
+  if (!levelCompleted) {
+    elapsedGameSeconds = GAME_LENGTH_SECONDS;
+    waterLevel = MAX_WATER_LEVEL;
+    renderWater();
+  }
   resinDrops.forEach((drop) => hardenResinDrop(drop));
-  updateLightPuzzle();
+  if (!levelCompleted) {
+    updateLightPuzzle();
+  }
   keys.clear();
   player.classList.remove("is-moving");
   startButton.disabled = false;
-  startButton.textContent = "Explore again";
+  startButton.textContent = "Replay Level 1";
   rotateLeftButton.disabled = true;
   rotateRightButton.disabled = true;
   trackLeftButton.disabled = true;
   trackRightButton.disabled = true;
   mirrorPositionSlider.disabled = true;
-  message.textContent = `The light fades. Final score: ${score} points.`;
+  message.textContent = levelCompleted
+    ? `Level 1 complete! You collected a sunlit shard. Score: ${score}.`
+    : `Time's up. Final score: ${score}. Replay Level 1 to try again.`;
 }
 
 function updateGame(timestamp) {
@@ -675,12 +683,17 @@ function updateGame(timestamp) {
     }
   }
 
-  updateCollectors(delta, previousPlayerX, previousPlayerY);
+  const levelCompleted = updateCollectors(delta, previousPlayerX, previousPlayerY);
   updateResin(delta, previousPlayerX, previousPlayerY);
   resolveResinLandings(previousPlayerY);
   player.classList.toggle("is-in-water", getPlayerSubmersion() > 0.12);
   player.classList.toggle("is-moving", Math.abs(horizontalVelocity) > 12 && isGrounded);
   updatePlayer();
+
+  if (levelCompleted) {
+    endGame(true);
+    return;
+  }
 
   animationFrameId = window.requestAnimationFrame(updateGame);
 }
@@ -701,7 +714,7 @@ function startGame() {
   scoreElement.textContent = score;
   timeElement.textContent = timeLeft;
   updateWater(0);
-  message.textContent = "The amber is yours. Find it!";
+  message.textContent = "Step 1 of 2: press E or tap ↷ twice to light the receiver.";
   startButton.disabled = true;
   startButton.textContent = "Exploring...";
   rotateLeftButton.disabled = false;
@@ -718,7 +731,7 @@ function startGame() {
   mirrorSolved = false;
   mirrorPosition = TRACK_HOME_POSITION;
   mirrorPositionSlider.value = `${Math.round(mirrorPosition * 100)}`;
-  mirrorAngle = getIdealMirrorAngles().primary - 30;
+  mirrorAngle = getIdealMirrorAngles().primary - MIRROR_STEP_DEGREES * 2;
   updateLightPuzzle();
   playArea.focus();
 
